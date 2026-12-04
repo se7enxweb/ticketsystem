@@ -149,7 +149,7 @@ class ticketsystemMailIn
         }
 
         $access = new ticketsystemAccess( $sender );
-        $service = new ticketsystemService( $access, $this->settings );
+        $service = $this->service( $access );
         $text = ticketsystemReplyToken::stripQuoted( $mail['text'] );
         $previous = eZUser::currentUser();
         eZUser::setCurrentlyLoggedInUser( $sender, $uid );
@@ -165,7 +165,7 @@ class ticketsystemMailIn
                 list( $files, $held, $refusedFiles ) = $this->files( $mail['attachments'] );
                 $r = $files ? $service->reply( $ticket, $text, '', $files ) : $service->reply( $ticket, $text );
                 if ( !$r['ok'] )
-                    return $this->refuse( $raw, $key, $sender, $ticket, $r['message'] );
+                    return $this->refuse( $raw, $key, $sender, $ticket, self::refusalReason( $r ) );
                 if ( $held )
                     $this->hold( $mail['attachments'], $number, (int)$r['post']->attribute( 'id' ) );
                 if ( method_exists( 'ticketsystemService', 'event' ) )
@@ -182,7 +182,7 @@ class ticketsystemMailIn
             list( $files, $held, $refusedFiles ) = $this->files( $mail['attachments'] );
             $r = $service->open( array( 'subject' => $subject !== '' ? $subject : 'Mail without a subject', 'body' => $text, 'files' => $files, 'source' => 'mail' ) );
             if ( !$r['ok'] )
-                return $this->refuse( $raw, $key, $sender, null, $r['message'] );
+                return $this->refuse( $raw, $key, $sender, null, self::refusalReason( $r ) );
             $number = (string)$r['ticket']->attribute( 'number' );
             if ( $held )
                 $this->hold( $mail['attachments'], $number, (int)$r['ticket']->attribute( 'contentobject_id' ) );
@@ -194,6 +194,25 @@ class ticketsystemMailIn
             if ( $previous instanceof eZUser )
                 eZUser::setCurrentlyLoggedInUser( $previous, (int)$previous->attribute( 'contentobject_id' ) );
         }
+    }
+
+    /** The help desk service the mail is added with, as the sender. Tests override it. */
+    protected function service( ticketsystemAccess $access )
+    {
+        return new ticketsystemService( $access, $this->settings );
+    }
+
+    /**
+     * Why the service refused the mail: its message and the reasons it gave per field (for example that the help desk
+     * rules could not be read), each once.
+     */
+    public static function refusalReason( array $r )
+    {
+        $parts = array( (string)$r['message'] );
+        foreach ( isset( $r['errors'] ) ? (array)$r['errors'] : array() as $reason )
+            if ( is_string( $reason ) && $reason !== '' && !in_array( $reason, $parts, true ) )
+                $parts[] = $reason;
+        return implode( ' ', $parts );
     }
 
     protected function result( $result, $why, $ticket = '', $exit = 0, $held = 0 )

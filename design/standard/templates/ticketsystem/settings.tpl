@@ -10,6 +10,7 @@
     <dt>{'Reply by e-mail'|i18n( $tsI )}</dt><dd>{if $mail.enabled}{'on'|i18n( $tsI )}{else}{'off'|i18n( $tsI )}{/if}</dd>
     <dt>{'Attachments'|i18n( $tsI )}</dt><dd>{if $attach.enabled}{$attach.types|wash}{else}{'off'|i18n( $tsI )}{/if}</dd>
     <dt>{'Custom fields'|i18n( $tsI )}</dt><dd><a href={'ticketsystem/fields'|ezurl}>{'Custom fields'|i18n( $tsI )}</a></dd>
+    {if $ts_admin.may_rules}<dt>{'Rules'|i18n( $tsI )}</dt><dd><a href={'ticketsystem/rules/transitions'|ezurl}>{'Rules'|i18n( $tsI )}</a></dd>{/if}
 </dl>
 </section>
 {include uri='design:ticketsystem/parts/close.tpl'}

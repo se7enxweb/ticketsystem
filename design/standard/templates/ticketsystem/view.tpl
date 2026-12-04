@@ -1,6 +1,6 @@
 {* ticketsystem/view/<number> (doc/views.md): one ticket, its posts oldest first, the reply form and the status actions.
    Input: $ticket (ticketsystemView::row), $posts (ticketsystemService::posts), $may_reply, $may_resolve, $may_reopen,
-   $is_staff, $staff_choices, $staff_default, $draft, $field_errors, $following, $fields (custom field values),
+   $is_staff, $staff_choices, $reply_choices, $staff_default, $may_set_status, $field_rights, $draft, $field_errors, $following, $fields (custom field values),
    $field_form (rows of the fields the reader may change), $field_form_open, the form token, the frame's variables.
    No inline CSS. *}
 {def $tsI = 'extension/ticketsystem'
@@ -115,7 +115,7 @@
         <div class="ktl-field ts-field">
             <label for="ts-reply-status">{'Status after this reply'|i18n( $tsI )}</label>
             <select class="ktl-input ts-input" id="ts-reply-status" name="TicketStatus">
-            {foreach $staff_choices as $c}<option value="{$c.id|wash}"{if $c.id|eq( $staff_default )} selected="selected"{/if}>{$c.label|i18n( $tsI )|wash}</option>{/foreach}
+            {foreach $reply_choices as $c}<option value="{$c.id|wash}"{if $c.id|eq( $staff_default )} selected="selected"{/if}>{$c.label|i18n( $tsI )|wash}</option>{/foreach}
             </select>
         </div>
         {/if}
@@ -136,17 +136,17 @@
     <dl class="ktl-facts is-compact ts-facts">
         <dt>{'Ticket'|i18n( $tsI )}</dt><dd>{$ticket.number|wash}</dd>
         <dt>{'Status'|i18n( $tsI )}</dt><dd>{$ticket.status_label|i18n( $tsI )|wash}</dd>
-        {if $ticket.category_label}<dt>{'Category'|i18n( $tsI )}</dt><dd>{$ticket.category_label|i18n( $tsI )|wash}</dd>{/if}
-        {if $ticket.priority_label}<dt>{'Priority'|i18n( $tsI )}</dt><dd>{$ticket.priority_label|i18n( $tsI )|wash}</dd>{/if}
+        {if and( $ticket.category_label, $field_rights.queue|ne( 'hidden' ) )}<dt>{'Category'|i18n( $tsI )}</dt><dd>{$ticket.category_label|i18n( $tsI )|wash}</dd>{/if}
+        {if and( $ticket.priority_label, $field_rights.priority|ne( 'hidden' ) )}<dt>{'Priority'|i18n( $tsI )}</dt><dd>{$ticket.priority_label|i18n( $tsI )|wash}</dd>{/if}
         {if $is_staff}<dt>{'Account'|i18n( $tsI )}</dt><dd>{$ticket.account_label|wash}</dd>{/if}
         <dt>{'Last update'|i18n( $tsI )}</dt><dd>{$ticket.modified|l10n( 'shortdatetime' )}</dd>
         {if $is_staff|not}{include uri='design:ticketsystem/parts/sla_hint.tpl' ticket_id=$ticket.id}{/if}
         <dt>{'E-mail copies'|i18n( $tsI )}</dt><dd>{if $following}{'You get every post by e-mail.'|i18n( $tsI )}{else}{'You do not follow this ticket.'|i18n( $tsI )}{/if}</dd>
     </dl>
-    {if or( $may_resolve, $may_reopen, $is_staff )}
+    {if or( $may_resolve, $may_reopen, $may_set_status )}
     <form class="ktl-form ts-form" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-status-form">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-        {if $is_staff}
+        {if $may_set_status}
         <div class="ktl-field ts-field">
             <label for="ts-set-status">{'Change the status'|i18n( $tsI )}</label>
             <select class="ktl-input ts-input" id="ts-set-status" name="TicketStatus">
@@ -191,22 +191,28 @@
 <section class="ktl-card ts-card" aria-labelledby="ts-work-h" id="ts-work">
     <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-work-h"><span class="ts-icon ts-bi-person-gear ktl-icon" aria-hidden="true"></span>{'Work on it'|i18n( $tsI )}</h2></div>
     <dl class="ktl-facts is-compact ts-facts">
-        <dt>{'Assigned to'|i18n( $tsI )}</dt><dd id="ts-assignee">{if $ticket.assignee_id}{$ticket.assignee|wash}{else}{'nobody'|i18n( $tsI )}{/if}</dd>
+        {if $field_rights.assignee|ne( 'hidden' )}<dt>{'Assigned to'|i18n( $tsI )}</dt><dd id="ts-assignee">{if $ticket.assignee_id}{$ticket.assignee|wash}{else}{'nobody'|i18n( $tsI )}{/if}</dd>{/if}
         {if $sla}<dt>{'SLA'|i18n( $tsI )}</dt><dd>{$sla.level_label|wash}: {$sla.worst_label|i18n( $tsI )|wash}{if $ticket.escalation|gt( 0 )} &middot; {'escalated'|i18n( $tsI )}{/if} &middot; <a href="#ts-sla">{'details'|i18n( $tsI )}</a></dd>{/if}
     </dl>
     <form class="ktl-form ts-form" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-work-form">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
+        {if or( $field_rights.assignee|eq( 'editable' ), $field_rights.assignee|eq( 'required' ) )}
         {if $ticket.assignee_id|ne( $me )}<p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn is-primary ts-btn is-primary" name="TicketClaim" value="1" id="ts-claim">{'Take it'|i18n( $tsI )}</button></p>{/if}
-        <div class="ktl-field ts-field"><label for="ts-assignee-select">{'Assign to'|i18n( $tsI )}</label>
+        <div class="ktl-field ts-field"><label for="ts-assignee-select">{'Assign to'|i18n( $tsI )}{if $field_rights.assignee|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
             <select class="ktl-input ts-input" id="ts-assignee-select" name="TicketAssignee"><option value="none">{'Nobody'|i18n( $tsI )}</option>
             {foreach $staff as $tsK => $tsL}<option value="{$tsK}"{if $ticket.assignee_id|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}</select>
             <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketAssign" value="1">{'Assign'|i18n( $tsI )}</button></p></div>
-        <div class="ktl-field ts-field"><label for="ts-priority-select">{'Priority'|i18n( $tsI )}</label>
+        {/if}
+        {if or( $field_rights.priority|eq( 'editable' ), $field_rights.priority|eq( 'required' ) )}
+        <div class="ktl-field ts-field"><label for="ts-priority-select">{'Priority'|i18n( $tsI )}{if $field_rights.priority|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
             <select class="ktl-input ts-input" id="ts-priority-select" name="TicketPriorityValue">{foreach $priorities as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.priority|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}</select>
             <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketPriority" value="1">{'Set priority'|i18n( $tsI )}</button></p></div>
-        <div class="ktl-field ts-field"><label for="ts-queue-select">{'Queue'|i18n( $tsI )}</label>
+        {/if}
+        {if or( $field_rights.queue|eq( 'editable' ), $field_rights.queue|eq( 'required' ) )}
+        <div class="ktl-field ts-field"><label for="ts-queue-select">{'Queue'|i18n( $tsI )}{if $field_rights.queue|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
             <select class="ktl-input ts-input" id="ts-queue-select" name="TicketQueueValue">{foreach $categories as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.category|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}</select>
             <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketQueue" value="1">{'Move'|i18n( $tsI )}</button></p></div>
+        {/if}
         {if and( $ticket.escalation|lt( 2 ), $ticket.done|not )}<p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn is-ghost ts-btn is-ghost" name="TicketEscalate" value="1" id="ts-escalate">{'Escalate'|i18n( $tsI )}</button></p>{/if}
     </form>
 </section>

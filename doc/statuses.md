@@ -24,3 +24,5 @@ muted) and the roles:
 
 The options of the class attribute `state` are the labels of the set in use when the class is created. A site that
 changes the set later keeps working (the index holds the status); the installer reports labels the attribute lacks.
+
+Which status may follow which, per role and queue, can be restricted with a transition table: [transitions.md](transitions.md).

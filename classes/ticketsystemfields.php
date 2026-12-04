@@ -17,6 +17,8 @@ class ticketsystemFields
     protected $settings;
     /** @var array|null user id => name of the staff members, read when a field needs it */
     protected $staff = null;
+    /** @var ticketsystemRules|null */
+    protected $rules = null;
 
     public function __construct( ticketsystemAccess $access, ?ticketsystemSettings $settings = null )
     {
@@ -24,9 +26,19 @@ class ticketsystemFields
         $this->settings = $settings ?: ticketsystemSettings::instance();
     }
 
+    /** The field rules of the reader (one instance per object). */
+    protected function rules()
+    {
+        if ( $this->rules === null )
+            $this->rules = new ticketsystemRules( $this->access, $this->settings );
+        return $this->rules;
+    }
+
     /**
      * The fields the reader may fill in: for a new ticket (no $t) the fields of the queue; on a ticket the fields
-     * the reader may change there. Customers never get staff-only or user fields.
+     * the reader may change there. Customers never get staff-only or user fields. A field the rules make hidden or
+     * read-only for the reader is left out (on a new ticket by the rules of the opening status); a field a rule makes
+     * required on a ticket carries rule_required. Unreadable rules leave every field out.
      *
      * @return array[] field arrays (ticketsystemFieldType::withOptions())
      */
@@ -45,7 +57,12 @@ class ticketsystemFields
         {
             if ( !$staff && $f->attribute( 'field_type' ) === 'user' )
                 continue;
-            $out[] = $f->asArray();
+            $key = 'cf_' . $f->attribute( 'identifier' );
+            $right = $t !== null ? $this->rules()->fieldRight( $t, $key )
+                                 : $this->rules()->fieldRightIn( (string)$category, $this->settings->statusSet()->role( 'Default' ), $key, true );
+            if ( $right === null || $right['mode'] !== 'editable' )
+                continue;
+            $out[] = $f->asArray() + ( $t !== null ? array( 'rule_required' => (int)$right['required'] ) : array() );
         }
         return $out;
     }
@@ -203,9 +220,16 @@ class ticketsystemFields
     {
         $stored = $t !== null ? ticketsystemFieldValue::forTicket( $t->attribute( 'id' ) ) : array();
         $rows = array();
+        $opening = $this->settings->statusSet()->role( 'Default' );
         foreach ( $this->editableFields( $category, $t ) as $f )
         {
             $id = $f['identifier'];
+            if ( $t === null )
+            {
+                // a new ticket: the form marks what the rules of the opening status require, as the service will check it
+                $right = $this->rules()->fieldRightIn( (string)$category, $opening, 'cf_' . $id, true );
+                $f['rule_required'] = $right !== null && $right['required'] ? 1 : 0;
+            }
             $multi = $f['field_type'] === 'multichoice';
             if ( array_key_exists( $id, $posted ) )
             {
@@ -224,7 +248,7 @@ class ticketsystemFields
                     $choices[(string)$c['key']] = isset( $c['label'] ) ? (string)$c['label'] : (string)$c['key'];
             }
             $rows[] = array( 'identifier' => $id, 'input' => 'TicketField[' . $id . ']', 'name' => $f['name'], 'description' => $f['description'],
-                'type' => $f['field_type'], 'required' => (int)$f['required'], 'staff_only' => (int)$f['staff_only'], 'choices' => $choices,
+                'type' => $f['field_type'], 'required' => (int)$f['required'] || !empty( $f['rule_required'] ) ? 1 : 0, 'staff_only' => (int)$f['staff_only'], 'choices' => $choices,
                 'value' => $value, 'staff' => $f['field_type'] === 'user' ? $this->staffMembers() : array(),
                 'error' => isset( $errors['cf_' . $id] ) ? (string)$errors['cf_' . $id] : '',
                 'step' => $f['field_type'] === 'number' && $f['options']['decimals'] > 0 ? '0.' . str_repeat( '0', $f['options']['decimals'] - 1 ) . '1' : '1' );
@@ -281,7 +305,7 @@ class ticketsystemFields
             }
             // an unchecked required checkbox counts as empty
             $blank = $norm['empty'] || ( $f['field_type'] === 'checkbox' && (int)$norm['value_int'] === 0 );
-            if ( $blank && (int)$f['required'] )
+            if ( $blank && ( (int)$f['required'] || !empty( $f['rule_required'] ) ) )
             {
                 $errors['cf_' . $id] = sprintf( 'Please fill in %s.', $f['name'] );
                 continue;
@@ -395,6 +419,10 @@ class ticketsystemFields
         $out = array();
         foreach ( $this->visibleFields( (string)$t->attribute( 'category' ) ) as $f )
         {
+            // a field hidden for the reader by the rules is left out, with its value; unreadable rules hide it too
+            $right = $this->rules()->fieldRight( $t, 'cf_' . $f['identifier'] );
+            if ( $right === null || $right['mode'] === 'hidden' )
+                continue;
             $text = isset( $stored[(int)$f['id']] ) ? (string)$stored[(int)$f['id']]->attribute( 'value_text' ) : '';
             $out[] = array( 'identifier' => $f['identifier'], 'name' => $f['name'], 'type' => $f['field_type'], 'staff_only' => (int)$f['staff_only'],
                             'value_text' => $text, 'display' => ticketsystemFieldType::display( $f, $text, self::userNames( $f, $text ) ),

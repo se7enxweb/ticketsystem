@@ -126,12 +126,21 @@ class ticketsystemFieldValue extends ticketsystemRow
         $row = ticketsystemField::fetchByID( $fieldId );
         $access = new ticketsystemAccess( $user );
         $settings = ticketsystemSettings::instance();
-        if ( !$row || (int)$row->attribute( 'retired' ) || !self::mayChange( $access, $settings, $ticket, $row ) )
+        if ( !$row || (int)$row->attribute( 'retired' ) || !self::baseMayChange( $access, $settings, $ticket, $row ) )
         {
             $result['message'] = self::REFUSED;
             return $result;
         }
         $field = $row->asArray();
+        $key = 'cf_' . $field['identifier'];
+        $right = ( new ticketsystemRules( $access, $settings ) )->fieldRight( $ticket, $key );
+        if ( $right === null || $right['mode'] !== 'editable' )
+        {
+            $message = $right === null ? ticketsystemRules::READ_ERROR : sprintf( 'You cannot change %s now.', $field['name'] );
+            $result['message'] = $message;
+            $result['errors'][$key] = $message;
+            return $result;
+        }
         $context = array( 'staff' => ( new ticketsystemService( $access ) )->staffMembers(), 'sent' => true,
                           'textarea_max' => (int)$settings->value( 'FieldSettings', 'TextareaMaxLength', 5000 ) );
         $norm = ticketsystemFieldType::normalise( $field, $value, $context );
@@ -143,7 +152,7 @@ class ticketsystemFieldValue extends ticketsystemRow
         }
         // an unchecked required checkbox counts as empty
         $blank = $norm['empty'] || ( $field['field_type'] === 'checkbox' && (int)$norm['value_int'] === 0 );
-        if ( $blank && (int)$field['required'] )
+        if ( $blank && ( (int)$field['required'] || $right['required'] ) )
         {
             $message = $field['name'] . ' is required.';
             $result['message'] = $message;
@@ -156,10 +165,23 @@ class ticketsystemFieldValue extends ticketsystemRow
     }
 
     /**
-     * Whether a user may change a field on a ticket: staff who can read the ticket may change every field of its
-     * queue; anyone else needs the right to reply, an open ticket, and a field that is neither staff-only nor a user.
+     * Whether a user may change a field on a ticket: what the field allows without rules (baseMayChange()) narrowed by
+     * the field rules of the user's roles. Unreadable rules allow nothing.
      */
     public static function mayChange( ticketsystemAccess $access, ticketsystemSettings $settings, ticketsystemTicket $ticket, ticketsystemField $field )
+    {
+        if ( !self::baseMayChange( $access, $settings, $ticket, $field ) )
+            return false;
+        $right = ( new ticketsystemRules( $access, $settings ) )->fieldRight( $ticket, 'cf_' . $field->attribute( 'identifier' ) );
+        return $right !== null && $right['mode'] === 'editable';
+    }
+
+    /**
+     * Whether a user may change a field on a ticket without any rules: staff who can read the ticket may change every
+     * field of its queue; anyone else needs the right to reply, an open ticket, and a field that is neither staff-only
+     * nor a user.
+     */
+    public static function baseMayChange( ticketsystemAccess $access, ticketsystemSettings $settings, ticketsystemTicket $ticket, ticketsystemField $field )
     {
         if ( !ticketsystemFieldType::appliesTo( (string)$field->attribute( 'categories' ), (string)$ticket->attribute( 'category' ) ) )
             return false;

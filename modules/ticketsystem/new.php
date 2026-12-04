@@ -85,6 +85,10 @@ if ( $posting )
         'priority' => (string)$http->postVariable( 'TicketPriority', '' ),
         'subscription_id' => (int)$http->postVariable( 'TicketSubscription', 0 ),
     );
+    // a queue or priority the form withheld arrives empty: the form was drawn for the one the rules leave
+    $withheld = ticketsystemView::newFormVariables( new ticketsystemService( $access, $settings ), $values['category'], $values['priority'] );
+    $values['category'] = $withheld['category'];
+    $values['priority'] = $withheld['priority'];
     $postedFields = (array)$http->postVariable( 'TicketField', array() );
     if ( !ticketsystemFormToken::valid( $http->postVariable( ticketsystemFormToken::FIELD, '' ) ) )
         $errors[] = 'The form had expired. Nothing was sent; please send it again.';
@@ -114,7 +118,13 @@ if ( $posting )
     }
 }
 
+// the queue and priority the person may choose; the rest is shown as text or left out (the service decides again on send)
+$rule = ticketsystemView::newFormVariables( new ticketsystemService( $access, $settings ), $values['category'], $values['priority'] );
+$values['category'] = $rule['category'];
+$values['priority'] = $rule['priority'];
+
 $Result = ticketsystemView::render( $user, 'tickets', 'new', array(
+    'field_rights' => $rule['field_rights'],
     'values' => $values, 'ts_errors' => $errors, 'field_errors' => $fieldErrors,
     'fields_any' => (bool)ticketsystemField::all(),
     'fields' => ( new ticketsystemFields( $access, $settings ) )->formRows( isset( $settings->categories()[$values['category']] ) ? $values['category'] : $settings->defaultCategory(), $postedFields, null, $fieldErrors ),

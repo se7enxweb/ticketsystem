@@ -22,3 +22,7 @@
 - Activities are off until `[TimeSettings] Activities[]` lists some ([time-tracking.md](time-tracking.md)).
 - Notification preferences: run `bin/php/install.php`: it adds three tables (`ticketsystem_notify`, `ticketsystem_digest`,
   `ticketsystem_cc_refusal`).
+- Transitions and field rights per role: run `bin/php/install.php -s <admin siteaccess> --dry-run`, then without: it adds the
+  tables `ticketsystem_transition` and `ticketsystem_field_rule`. They start empty, and empty tables change nothing, so
+  the order of updating and installing does not matter. A deploy of a host installation does not ship the package, so the run is
+  part of updating the package.

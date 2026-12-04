@@ -1,11 +1,12 @@
 {* ticketsystem/view/<number> in the administration (design admin4, doc/views.md): the ticket's details, its custom fields, the staff's
    work on it (assign or claim, priority, queue, escalation, SLA), the conversation with its files, the internal notes
    (staff only, never shown to customers), the reply with canned replies, the rating and the history.
-   Input: see modules/ticketsystem/view.php. Only shared admin components (.a4-*) and .a4-ticketsystem-post; no
+   Input: see modules/ticketsystem/view.php; $staff_choices, $reply_choices, $may_set_status, $may_resolve, $may_reopen and
+   $field_rights (field => editable, required, readonly or hidden) come from ticketsystemView::ruleVariables(). Only shared admin components (.a4-*) and .a4-ticketsystem-post; no
    inline CSS. *}
 {def $tsI = 'extension/ticketsystem'
      $tsLast = $posts|count|dec}
-{include uri='design:ticketsystem/parts/admin_open.tpl' title=$ticket.subject sub=concat( $ticket.number, ' · ', $ticket.category_label|i18n( $tsI ) )}
+{include uri='design:ticketsystem/parts/admin_open.tpl' title=$ticket.subject sub=cond( $field_rights.queue|ne( 'hidden' ), concat( $ticket.number, ' · ', $ticket.category_label|i18n( $tsI ) ), $ticket.number )}
 
 <div class="a4-grid is-wide">
 
@@ -15,10 +16,16 @@
     <div class="a4-card-body">
     <dl class="a4-facts is-rows" id="ts-facts">
         <div><dt>{'Status'|i18n( $tsI )}</dt><dd id="ts-status">{include uri='design:ticketsystem/parts/status.tpl' label=$ticket.status_label tone=$ticket.status_tone}</dd></div>
+        {if $field_rights.priority|ne( 'hidden' )}
         <div><dt>{'Priority'|i18n( $tsI )}</dt><dd id="ts-priority-value">{if $ticket.priority_high}<span class="a4-badge is-bad">{$ticket.priority_label|i18n( $tsI )|wash}</span>{else}{$ticket.priority_label|i18n( $tsI )|wash}{/if}</dd></div>
+        {/if}
+        {if $field_rights.queue|ne( 'hidden' )}
         <div><dt>{'Queue'|i18n( $tsI )}</dt><dd id="ts-queue-value">{$ticket.category_label|i18n( $tsI )|wash}</dd></div>
+        {/if}
         {if $is_staff}
+        {if $field_rights.assignee|ne( 'hidden' )}
         <div><dt>{'Assigned to'|i18n( $tsI )}</dt><dd id="ts-assignee">{if $ticket.assignee_id}{$ticket.assignee|wash}{else}<span class="a4-muted">{'nobody'|i18n( $tsI )}</span>{/if}</dd></div>
+        {/if}
         <div><dt>{'Account'|i18n( $tsI )}</dt><dd>{$ticket.account_label|wash}</dd></div>
         <div><dt>{'Opened by'|i18n( $tsI )}</dt><dd>{$opener|wash}</dd></div>
         {/if}
@@ -27,11 +34,11 @@
         <div><dt>{'E-mail copies'|i18n( $tsI )}</dt><dd>{if $following}{'You get every post by e-mail.'|i18n( $tsI )}{else}{'You do not follow this ticket.'|i18n( $tsI )}{/if}</dd></div>
     </dl>
     </div>
-    {if or( $may_resolve, $may_reopen, $is_staff )}
+    {if or( $may_resolve, $may_reopen, $may_set_status )}
     <div class="a4-card-foot">
     <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-status-form">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-        {if $is_staff}
+        {if $may_set_status}
         <label class="a4-sr-only" for="ts-set-status">{'Change the status'|i18n( $tsI )}</label>
         <select class="a4-input" id="ts-set-status" name="TicketStatus">
         {foreach $staff_choices as $c}<option value="{$c.id|wash}"{if $c.id|eq( $ticket.status )} selected="selected"{/if}>{$c.label|i18n( $tsI )|wash}</option>{/foreach}
@@ -82,32 +89,50 @@
     <div class="a4-card-head"><h2 class="a4-card-title a4-h3" id="ts-a4-work-h">{'Work on it'|i18n( $tsI )}</h2>
         <p class="a4-meta">{'Changes are recorded in the history; they send no mail to the customer.'|i18n( $tsI )}</p></div>
     <div class="a4-card-body a4-stack">
-        <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-assign-form">
-            <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-            {if $ticket.assignee_id|ne( $me )}<button type="submit" class="a4-btn a4-btn-small a4-btn-primary" name="TicketClaim" value="1" id="ts-claim"><span class="a4-icon a4-bi-link-45deg" aria-hidden="true"></span>{'Take it'|i18n( $tsI )}</button>{/if}
-            <label class="a4-sr-only" for="ts-assignee-select">{'Assign to'|i18n( $tsI )}</label>
-            <select class="a4-input" id="ts-assignee-select" name="TicketAssignee">
-                <option value="none"{if $ticket.assignee_id|eq( 0 )} selected="selected"{/if}>{'Nobody'|i18n( $tsI )}</option>
-                {foreach $staff as $tsK => $tsL}<option value="{$tsK}"{if $ticket.assignee_id|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
-            </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketAssign" value="1" id="ts-assign"><span class="a4-icon a4-bi-link-45deg" aria-hidden="true"></span>{'Assign'|i18n( $tsI )}</button>
-        </form>
-        <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-priority-form">
-            <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-            <label class="a4-sr-only" for="ts-priority-select">{'Priority'|i18n( $tsI )}</label>
-            <select class="a4-input" id="ts-priority-select" name="TicketPriorityValue">
-            {foreach $priorities as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.priority|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
-            </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketPriority" value="1" id="ts-priority"><span class="a4-icon a4-bi-check-lg" aria-hidden="true"></span>{'Set priority'|i18n( $tsI )}</button>
-        </form>
-        <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-queue-form">
-            <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-            <label class="a4-sr-only" for="ts-queue-select">{'Queue'|i18n( $tsI )}</label>
-            <select class="a4-input" id="ts-queue-select" name="TicketQueueValue">
-            {foreach $categories as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.category|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
-            </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketQueue" value="1" id="ts-queue"><span class="a4-icon a4-bi-arrows-move" aria-hidden="true"></span>{'Move'|i18n( $tsI )}</button>
-        </form>
+        {if $field_rights.assignee|ne( 'hidden' )}
+        {if $field_rights.assignee|eq( 'readonly' )}
+        <p class="a4-meta" id="ts-assignee-readonly">{'Assigned to'|i18n( $tsI )}: {if $ticket.assignee_id}{$ticket.assignee|wash}{else}{'nobody'|i18n( $tsI )}{/if}</p>
+        {else}
+            <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-assign-form">
+                <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
+                {if $ticket.assignee_id|ne( $me )}<button type="submit" class="a4-btn a4-btn-small a4-btn-primary" name="TicketClaim" value="1" id="ts-claim"><span class="a4-icon a4-bi-link-45deg" aria-hidden="true"></span>{'Take it'|i18n( $tsI )}</button>{/if}
+                <label class="a4-sr-only" for="ts-assignee-select">{'Assign to'|i18n( $tsI )}{if $field_rights.assignee|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
+                <select class="a4-input" id="ts-assignee-select" name="TicketAssignee">
+                    <option value="none"{if $ticket.assignee_id|eq( 0 )} selected="selected"{/if}>{'Nobody'|i18n( $tsI )}</option>
+                    {foreach $staff as $tsK => $tsL}<option value="{$tsK}"{if $ticket.assignee_id|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
+                </select>
+                <button type="submit" class="a4-btn a4-btn-small" name="TicketAssign" value="1" id="ts-assign"><span class="a4-icon a4-bi-link-45deg" aria-hidden="true"></span>{'Assign'|i18n( $tsI )}</button>
+            </form>
+        {/if}
+        {/if}
+        {if $field_rights.priority|ne( 'hidden' )}
+        {if $field_rights.priority|eq( 'readonly' )}
+        <p class="a4-meta" id="ts-priority-readonly">{'Priority'|i18n( $tsI )}: {$ticket.priority_label|i18n( $tsI )|wash}</p>
+        {else}
+            <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-priority-form">
+                <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
+                <label class="a4-sr-only" for="ts-priority-select">{'Priority'|i18n( $tsI )}{if $field_rights.priority|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
+                <select class="a4-input" id="ts-priority-select" name="TicketPriorityValue">
+                {foreach $priorities as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.priority|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
+                </select>
+                <button type="submit" class="a4-btn a4-btn-small" name="TicketPriority" value="1" id="ts-priority"><span class="a4-icon a4-bi-check-lg" aria-hidden="true"></span>{'Set priority'|i18n( $tsI )}</button>
+            </form>
+        {/if}
+        {/if}
+        {if $field_rights.queue|ne( 'hidden' )}
+        {if $field_rights.queue|eq( 'readonly' )}
+        <p class="a4-meta" id="ts-queue-readonly">{'Queue'|i18n( $tsI )}: {$ticket.category_label|i18n( $tsI )|wash}</p>
+        {else}
+            <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-queue-form">
+                <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
+                <label class="a4-sr-only" for="ts-queue-select">{'Queue'|i18n( $tsI )}{if $field_rights.queue|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
+                <select class="a4-input" id="ts-queue-select" name="TicketQueueValue">
+                {foreach $categories as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.category|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
+                </select>
+                <button type="submit" class="a4-btn a4-btn-small" name="TicketQueue" value="1" id="ts-queue"><span class="a4-icon a4-bi-arrows-move" aria-hidden="true"></span>{'Move'|i18n( $tsI )}</button>
+            </form>
+        {/if}
+        {/if}
     </div>
 </section>
 
@@ -233,7 +258,7 @@
         <div class="a4-field">
             <label for="ts-reply-status">{'Status after this reply'|i18n( $tsI )}</label>
             <select class="a4-input" id="ts-reply-status" name="TicketStatus">
-            {foreach $staff_choices as $c}<option value="{$c.id|wash}"{if $c.id|eq( $staff_default )} selected="selected"{/if}>{$c.label|i18n( $tsI )|wash}</option>{/foreach}
+            {foreach $reply_choices as $c}<option value="{$c.id|wash}"{if $c.id|eq( $staff_default )} selected="selected"{/if}>{$c.label|i18n( $tsI )|wash}</option>{/foreach}
             </select>
         </div>
         {/if}

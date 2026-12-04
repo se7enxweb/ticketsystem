@@ -1,5 +1,6 @@
 {* ticketsystem/new in the administration (design admin4, doc/views.md): the form of a new ticket. Same input as
-   design:ticketsystem/new.tpl of the standard design; only shared admin components (.a4-*), no inline CSS. *}
+   design:ticketsystem/new.tpl of the standard design, with $field_rights (priority and queue: editable, required,
+   readonly or hidden) from ticketsystemView::newFormVariables(); only shared admin components (.a4-*), no inline CSS. *}
 {include uri='design:ticketsystem/parts/admin_open.tpl' title='New ticket'|i18n( 'extension/ticketsystem' )
          sub='The opener gets a copy of the message and of every reply by e-mail.'|i18n( 'extension/ticketsystem' )}
 
@@ -33,19 +34,31 @@
             {if is_set( $field_errors.subject )}<p class="a4-field-error" id="ts-subject-error">{$field_errors.subject|i18n( 'extension/ticketsystem' )|wash}</p>{/if}
         </div>
         <div class="a4-grid is-narrow">
+            {if $field_rights.queue|ne( 'hidden' )}
             <div class="a4-field">
-                <label for="ts-category">{'Queue'|i18n( 'extension/ticketsystem' )}</label>
+                {if $field_rights.queue|eq( 'readonly' )}
+                <p class="a4-meta" id="ts-category-readonly">{'Queue'|i18n( 'extension/ticketsystem' )}: {$categories[$values.category]|i18n( 'extension/ticketsystem' )|wash}</p>
+                {else}
+                <label for="ts-category">{'Queue'|i18n( 'extension/ticketsystem' )}{if $field_rights.queue|eq( 'required' )} {'(required)'|i18n( 'extension/ticketsystem' )}{/if}</label>
                 <select class="a4-input" id="ts-category" name="TicketCategory">
                 {foreach $categories as $id => $label}<option value="{$id|wash}"{if $values.category|eq( $id )} selected="selected"{/if}>{$label|i18n( 'extension/ticketsystem' )|wash}</option>{/foreach}
                 </select>
                 {if $fields_any}<p class="a4-help">{'After changing the queue, use "Show the fields of this queue" below.'|i18n( 'extension/ticketsystem' )}</p>{/if}
+                {/if}
             </div>
+            {/if}
+            {if $field_rights.priority|ne( 'hidden' )}
             <div class="a4-field">
-                <label for="ts-priority">{'Priority'|i18n( 'extension/ticketsystem' )}</label>
+                {if $field_rights.priority|eq( 'readonly' )}
+                <p class="a4-meta" id="ts-priority-readonly">{'Priority'|i18n( 'extension/ticketsystem' )}: {$priorities[$values.priority]|i18n( 'extension/ticketsystem' )|wash}</p>
+                {else}
+                <label for="ts-priority">{'Priority'|i18n( 'extension/ticketsystem' )}{if $field_rights.priority|eq( 'required' )} {'(required)'|i18n( 'extension/ticketsystem' )}{/if}</label>
                 <select class="a4-input" id="ts-priority" name="TicketPriority">
                 {foreach $priorities as $id => $label}<option value="{$id|wash}"{if $values.priority|eq( $id )} selected="selected"{/if}>{$label|i18n( 'extension/ticketsystem' )|wash}</option>{/foreach}
                 </select>
+                {/if}
             </div>
+            {/if}
             {if $sites|count}
             <div class="a4-field">
                 <label for="ts-site">{'Site'|i18n( 'extension/ticketsystem' )}</label>
@@ -72,7 +85,7 @@
         {/if}
         <div class="a4-actions">
             <button type="submit" class="a4-btn a4-btn-primary" name="TicketCreate" value="1" id="ts-create">{'Open the ticket'|i18n( 'extension/ticketsystem' )}</button>
-            {if $fields_any}<button type="submit" class="a4-btn a4-btn-ghost" name="TicketFieldsRefresh" value="1" formnovalidate="formnovalidate" id="ts-fields-refresh">{'Show the fields of this queue'|i18n( 'extension/ticketsystem' )}</button>{/if}
+            {if and( $fields_any, $field_rights.queue|ne( 'readonly' ), $field_rights.queue|ne( 'hidden' ) )}<button type="submit" class="a4-btn a4-btn-ghost" name="TicketFieldsRefresh" value="1" formnovalidate="formnovalidate" id="ts-fields-refresh">{'Show the fields of this queue'|i18n( 'extension/ticketsystem' )}</button>{/if}
             <a class="a4-btn a4-btn-ghost" href={'ticketsystem/list'|ezurl}><span class="a4-icon a4-bi-x-lg" aria-hidden="true"></span>{'Cancel'|i18n( 'extension/ticketsystem' )}</a>
         </div>
     </form>

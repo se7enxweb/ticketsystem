@@ -440,3 +440,50 @@ CREATE UNIQUE INDEX ticketsystem_ccref_item ON ticketsystem_cc_refusal USING btr
 
 ALTER TABLE ONLY ticketsystem_cc_refusal ADD CONSTRAINT ticketsystem_cc_refusal_pkey PRIMARY KEY ( id );
 
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_transition_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_transition (
+  id integer DEFAULT nextval('ticketsystem_transition_id_seq'::text) NOT NULL,
+  role_id integer DEFAULT 0 NOT NULL,
+  queue character varying(64) DEFAULT ''::character varying NOT NULL,
+  from_status character varying(32) DEFAULT ''::character varying NOT NULL,
+  to_status character varying(32) DEFAULT ''::character varying NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  modified_by integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_trans_rule ON ticketsystem_transition USING btree ( role_id, queue, from_status, to_status );
+
+CREATE INDEX ticketsystem_trans_queue ON ticketsystem_transition USING btree ( queue );
+
+ALTER TABLE ONLY ticketsystem_transition ADD CONSTRAINT ticketsystem_transition_pkey PRIMARY KEY ( id );
+
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_field_rule_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_field_rule (
+  id integer DEFAULT nextval('ticketsystem_field_rule_id_seq'::text) NOT NULL,
+  role_id integer DEFAULT 0 NOT NULL,
+  queue character varying(64) DEFAULT ''::character varying NOT NULL,
+  status character varying(32) DEFAULT ''::character varying NOT NULL,
+  field_key character varying(64) DEFAULT ''::character varying NOT NULL,
+  field_mode character varying(16) DEFAULT ''::character varying NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  modified_by integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_frule_rule ON ticketsystem_field_rule USING btree ( role_id, queue, status, field_key );
+
+CREATE INDEX ticketsystem_frule_queue ON ticketsystem_field_rule USING btree ( queue );
+
+ALTER TABLE ONLY ticketsystem_field_rule ADD CONSTRAINT ticketsystem_field_rule_pkey PRIMARY KEY ( id );
+

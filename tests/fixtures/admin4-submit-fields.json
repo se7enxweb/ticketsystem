@@ -184,6 +184,41 @@
         ],
         "button": []
     },
+    "ticketsystem/rules.tpl": {
+        "submit": [
+            {
+                "name": "RulesSeed",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "RulesReset",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "RulesSave",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "RulesSaveFields",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "RulesRemoveStale",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
     "ticketsystem/satisfaction.tpl": {
         "submit": [],
         "button": []

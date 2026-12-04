@@ -535,3 +535,62 @@ END;
 
 CREATE UNIQUE INDEX ticketsystem_ccref_item ON ticketsystem_cc_refusal ( ticket_id, email_hash );
 
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_transition';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_transition (
+  id INTEGER NOT NULL,
+  role_id INTEGER DEFAULT 0 NOT NULL,
+  queue VARCHAR2(64),
+  from_status VARCHAR2(32),
+  to_status VARCHAR2(32),
+  modified INTEGER DEFAULT 0 NOT NULL,
+  modified_by INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_transition_id_tr
+BEFORE INSERT ON ticketsystem_transition FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_transition.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE INDEX ticketsystem_trans_queue ON ticketsystem_transition ( queue );
+
+CREATE UNIQUE INDEX ticketsystem_trans_rule ON ticketsystem_transition ( role_id, queue, from_status, to_status );
+
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_field_rule';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_field_rule (
+  id INTEGER NOT NULL,
+  role_id INTEGER DEFAULT 0 NOT NULL,
+  queue VARCHAR2(64),
+  status VARCHAR2(32),
+  field_key VARCHAR2(64),
+  field_mode VARCHAR2(16),
+  modified INTEGER DEFAULT 0 NOT NULL,
+  modified_by INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_field_rule_id_tr
+BEFORE INSERT ON ticketsystem_field_rule FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_field_rule.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE INDEX ticketsystem_frule_queue ON ticketsystem_field_rule ( queue );
+
+CREATE UNIQUE INDEX ticketsystem_frule_rule ON ticketsystem_field_rule ( role_id, queue, status, field_key );
+

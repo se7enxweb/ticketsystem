@@ -25,7 +25,8 @@ class ticketsystemSchema
     const TABLES = array( 'ticketsystem_ticket', 'ticketsystem_counter', 'ticketsystem_note', 'ticketsystem_event', 'ticketsystem_canned',
                           'ticketsystem_attachment', 'ticketsystem_post', 'ticketsystem_mailin', 'ticketsystem_import',
                           'ticketsystem_escalation', 'ticketsystem_cc', 'ticketsystem_time', 'ticketsystem_field',
-                          'ticketsystem_field_value', 'ticketsystem_notify', 'ticketsystem_digest', 'ticketsystem_cc_refusal' );
+                          'ticketsystem_field_value', 'ticketsystem_notify', 'ticketsystem_digest', 'ticketsystem_cc_refusal',
+                          'ticketsystem_transition', 'ticketsystem_field_rule' );
 
     /** @return array generic schema (without _info) */
     public static function definition()
@@ -199,6 +200,18 @@ class ticketsystemSchema
             'ticketsystem_cc_refusal' => $table( 'ticketsystem_cc_refusal', array(
                     'ticket_id' => $int, 'email_hash' => $varchar( 64 ), 'created' => $int ),
                 array( 'ticketsystem_ccref_item' => array( 'type' => 'unique', 'fields' => array( 'ticket_id', 'email_hash' ) ) ) ),
+            // allowed status changes per role and queue; '*' stands for every queue or any status
+            'ticketsystem_transition' => $table( 'ticketsystem_transition', array(
+                    'role_id' => $int, 'queue' => $varchar( 64 ), 'from_status' => $varchar( 32 ), 'to_status' => $varchar( 32 ),
+                    'modified' => $int, 'modified_by' => $int ),
+                array( 'ticketsystem_trans_rule' => array( 'type' => 'unique', 'fields' => array( 'role_id', 'queue', 'from_status', 'to_status' ) ),
+                       'ticketsystem_trans_queue' => $index( 'queue' ) ) ),
+            // field rights (hidden, readonly, editable, required) per role, queue and status; '*' stands for every queue or status
+            'ticketsystem_field_rule' => $table( 'ticketsystem_field_rule', array(
+                    'role_id' => $int, 'queue' => $varchar( 64 ), 'status' => $varchar( 32 ), 'field_key' => $varchar( 64 ),
+                    'field_mode' => $varchar( 16 ), 'modified' => $int, 'modified_by' => $int ),
+                array( 'ticketsystem_frule_rule' => array( 'type' => 'unique', 'fields' => array( 'role_id', 'queue', 'status', 'field_key' ) ),
+                       'ticketsystem_frule_queue' => $index( 'queue' ) ) ),
         );
     }
 

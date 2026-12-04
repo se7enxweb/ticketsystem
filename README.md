@@ -95,6 +95,7 @@ Then activate the extension and run the installer; see [doc/install.md](doc/inst
 | Policies, roles and sharing | [doc/permissions.md](doc/permissions.md) |
 | Projects of tickets | [doc/projects.md](doc/projects.md) |
 | Status sets | [doc/statuses.md](doc/statuses.md) |
+| Status transitions and field rights per role, and the rules page | [doc/transitions.md](doc/transitions.md), [doc/views.md](doc/views.md) |
 | Mail | [doc/mail.md](doc/mail.md) |
 | Reply by e-mail | [doc/mail-in.md](doc/mail-in.md) |
 | Importing WHMCS tickets | [doc/import-whmcs.md](doc/import-whmcs.md) |

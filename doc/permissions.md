@@ -11,6 +11,7 @@
 | `report` | none | staff: reports, the CSV export and the search, within the read scope ([reports.md](reports.md), [search.md](search.md)) |
 | `canned` | CannedScope: 1 Personal, 2 Shared | keeping canned replies: one's own (Personal), the team's (Shared); none: both ([canned-replies.md](canned-replies.md)) |
 | `fields` | none | creating, changing, retiring and deleting custom field definitions on `ticketsystem/fields`; looking at them needs `manage` ([custom-fields.md](custom-fields.md)) |
+| `rules` | none | the rules page `ticketsystem/rules`: the transition table and the field rights per role and queue ([transitions.md](transitions.md)). Give it to administrators only: whoever holds it decides what every role may do. The installer does not grant it, and Ticket Support does not have it |
 | `use`, `deligate` | none | the functions of ticketsystem 1.x, kept for existing roles (`use`: `ticketsystem/tickets`) |
 
 Every POST of the module checks the session's form token, with one exception: the one-click unsubscribe request of a
@@ -55,6 +56,10 @@ A role whose policies differ is completed (missing policies added); nothing else
   ([notes.md](notes.md)); the file of a note is served to staff only.
 - Files (`ticketsystem/file/<id>`) are served only to users who may read the ticket ([attachments.md](attachments.md)).
 - Assigning, claiming, the priority and the queue need `manage` ([assignment.md](assignment.md)).
+- Field rights ([transitions.md](transitions.md)) only narrow: a rule never gives a customer a field the base rights
+  withhold, and a staff-only custom field stays hidden from customers whatever a rule says.
+- A hidden field is absent from the ticket view, its forms, the per-ticket field list and the history; lists, search, reports and
+  exports follow the read scope and the staff-only setting instead.
 
 ## The tab TicketSystem in the administration
 

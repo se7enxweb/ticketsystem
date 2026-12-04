@@ -163,6 +163,104 @@ class ticketsystemService
     }
 
     /**
+     * Applies the field rules of the signed-in person to a new ticket: the opening status is the set's Default. A queue
+     * or priority the person may not choose is replaced by the default. Rules only narrow: everyone who may open a ticket may choose queue and priority without rules. Unreadable rules
+     * refuse the ticket.
+     *
+     * @param array $v clean values of validateNew()
+     * @param array $in the input of the form
+     * @return array( errors (field => message), values )
+     */
+    protected function newTicketRights( array $v, array $in )
+    {
+        $status = $this->settings->statusSet()->role( 'Default' );
+        $right = $this->rules()->fieldRightIn( $v['category'], $status, 'queue', true );
+        if ( $right === null )
+            return array( array( 'queue' => ticketsystemRules::READ_ERROR ), $v );
+        if ( $right['mode'] !== 'editable' )
+            $v['category'] = $this->settings->defaultCategory();
+        // the rules of the queue the ticket ends up in count for the other fields
+        $right = $this->rules()->fieldRightIn( $v['category'], $status, 'priority', true );
+        if ( $right === null )
+            return array( array( 'priority' => ticketsystemRules::READ_ERROR ), $v );
+        if ( $right['mode'] !== 'editable' )
+            $v['priority'] = $this->settings->defaultPriority();
+
+        return array( array(), $v );
+    }
+
+    /**
+     * What the new-ticket form offers for queue and priority: the same decisions newTicketRights() makes when the form
+     * is sent. A queue the person may not choose is the default queue and the priority is looked up in the queue the
+     * ticket ends up in; a priority the person may not choose is the default. Unreadable rules give read-only fields.
+     *
+     * @param string $category the queue the form was drawn for
+     * @param string $priority the priority the form holds
+     * @return array category, priority, queue and priority modes (editable, required, readonly or hidden)
+     */
+    public function newFormRights( $category, $priority )
+    {
+        $category = (string)$category;
+        $priority = (string)$priority;
+        if ( !isset( $this->settings->categories()[$category] ) )
+            $category = $this->settings->defaultCategory();
+        if ( !isset( $this->settings->priorities()[$priority] ) )
+            $priority = $this->settings->defaultPriority();
+        $status = $this->settings->statusSet()->role( 'Default' );
+        $mode = function ( $right ) {
+            return $right['required'] ? 'required' : $right['mode'];
+        };
+        $queue = $this->rules()->fieldRightIn( $category, $status, 'queue', true );
+        if ( $queue === null )
+            return array( 'category' => $category, 'priority' => $priority, 'queue' => 'readonly', 'priority_mode' => 'readonly' );
+        if ( $queue['mode'] !== 'editable' )
+            $category = $this->settings->defaultCategory();
+        $right = $this->rules()->fieldRightIn( $category, $status, 'priority', true );
+        if ( $right === null )
+            return array( 'category' => $category, 'priority' => $priority, 'queue' => 'readonly', 'priority_mode' => 'readonly' );
+        if ( $right['mode'] !== 'editable' )
+            $priority = $this->settings->defaultPriority();
+        return array( 'category' => $category, 'priority' => $priority, 'queue' => $mode( $queue ), 'priority_mode' => $mode( $right ) );
+    }
+
+    /**
+     * The custom fields that are required for the person by the rules of the opening status and were not stored.
+     * Only a form that named the fields it showed (fields_sent) is held to this, like validateFields(); a channel
+     * without a form is not. After a queue fallback only the fields the form named count: it was drawn for the queue
+     * the person chose.
+     *
+     * @param array $in the input of the form
+     * @param array $v clean values, with the final queue
+     * @param array $stored clean values of validateFields() (field id => normalised value with 'field')
+     * @param bool $fellBack whether the queue was replaced by the default
+     * @return array cf_<identifier> => message; a read error is reported under the first field it hit
+     */
+    protected function requiredFields( array $in, array $v, array $stored, $fellBack )
+    {
+        if ( !isset( $in['fields_sent'] ) )
+            return array();
+        $sent = array_map( 'strval', array_filter( (array)$in['fields_sent'], 'is_scalar' ) );
+        $status = $this->settings->statusSet()->role( 'Default' );
+        $errors = array();
+        foreach ( ( new ticketsystemFields( $this->access, $this->settings ) )->editableFields( $v['category'] ) as $f )
+        {
+            $id = $f['identifier'];
+            if ( $fellBack && !in_array( $id, $sent, true ) )
+                continue;
+            $right = $this->rules()->fieldRightIn( $v['category'], $status, 'cf_' . $id, true );
+            if ( $right === null )
+                return array( 'cf_' . $id => ticketsystemRules::READ_ERROR );
+            if ( !$right['required'] )
+                continue;
+            $value = isset( $stored[(int)$f['id']] ) ? $stored[(int)$f['id']] : null;
+            $blank = $value === null || $value['empty'] || ( $f['field_type'] === 'checkbox' && (int)$value['value_int'] === 0 );
+            if ( $blank )
+                $errors['cf_' . $id] = sprintf( '%s is required.', $f['name'] );
+        }
+        return $errors;
+    }
+
+    /**
      * 1.3: whether $userId may open a ticket in the project of $v, and its numbering (doc/projects.md).
      *
      * @return array ok (bool), numbering (array|null; null = the site's numbering), message
@@ -223,7 +321,12 @@ class ticketsystemService
         if ( !$this->access->may( 'create' ) )
             return self::fail( 'You cannot open tickets with this account.' );
         list( $errors, $v ) = $this->validateNew( $in );
-        $fields = $this->validateFields( $in, $v, $errors );
+        $asked = $v['category'];
+        list( $rightErrors, $v ) = $this->newTicketRights( $v, $in );
+        $errors += $rightErrors;
+        $fellBack = $v['category'] !== $asked;
+        $fields = $this->validateFields( $in, $v, $errors, $fellBack );
+        $errors += $this->requiredFields( $in, $v, $fields, $fellBack );
         if ( $errors )
             return self::fail( 'Please check the form.', $errors );
         $user = $this->access->user();
@@ -253,14 +356,22 @@ class ticketsystemService
      * @param array $in fields (identifier => input), fields_sent (identifiers)
      * @param array $v clean values of validateNew()
      * @param array $errors extended by cf_<identifier> => message
+     * @param bool $fellBack the queue was replaced by the default: fields the form did not name are not asked for
      * @return array clean values for create()
      */
-    protected function validateFields( array $in, array $v, array &$errors )
+    protected function validateFields( array $in, array $v, array &$errors, $fellBack = false )
     {
         if ( !isset( $in['fields_sent'] ) )
             return array();
         list( $fieldErrors, $clean ) = ( new ticketsystemFields( $this->access, $this->settings ) )->validate(
             $v['category'], isset( $in['fields'] ) ? (array)$in['fields'] : array(), array_map( 'strval', array_filter( (array)$in['fields_sent'], 'is_scalar' ) ) );
+        if ( $fellBack )
+        {
+            $sent = array_map( 'strval', array_filter( (array)$in['fields_sent'], 'is_scalar' ) );
+            foreach ( array_keys( $fieldErrors ) as $key )
+                if ( strpos( $key, 'cf_' ) === 0 && !in_array( substr( $key, 3 ), $sent, true ) )
+                    unset( $fieldErrors[$key] );
+        }
         $errors += $fieldErrors;
         return $clean;
     }
@@ -417,7 +528,12 @@ class ticketsystemService
         if ( !$this->access->isStaff() || !$this->access->may( 'create' ) )
             return self::fail( 'Only support staff can open tickets for customers.' );
         list( $errors, $v ) = $this->validateNew( $in );
-        $fields = $this->validateFields( $in, $v, $errors );
+        $asked = $v['category'];
+        list( $rightErrors, $v ) = $this->newTicketRights( $v, $in );
+        $errors += $rightErrors;
+        $fellBack = $v['category'] !== $asked;
+        $fields = $this->validateFields( $in, $v, $errors, $fellBack );
+        $errors += $this->requiredFields( $in, $v, $fields, $fellBack );
         list( $customer, $accountKey, $why ) = $this->customerFor( isset( $in['user'] ) ? $in['user'] : '', isset( $in['customer'] ) ? (int)$in['customer'] : 0 );
         if ( !$customer )
             $errors['customer'] = $why;
@@ -462,9 +578,35 @@ class ticketsystemService
         $canned = $staff && (int)$cannedId > 0 ? $this->cannedFor( (int)$cannedId ) : null;
         if ( $canned && (string)$canned->attribute( 'set_status' ) !== '' && (string)$status === '' )
             $status = (string)$canned->attribute( 'set_status' );
+        if ( $staff && (string)$status !== '' )
+        {
+            $refusal = $this->replyStatusRefusal( $t, (string)$status );
+            if ( $refusal !== null )
+                return self::fail( $refusal, array( 'status' => $refusal ) );
+        }
+        // A chosen status outside the set's StaffChoices is not set, in any queue: the post gets the StaffReply status.
         $next = $set->afterPost( (string)$t->attribute( 'status' ), $staff, $staff ? (string)$status : '' );
         if ( $next === null )
             return self::fail( 'This ticket is closed. Please open a new ticket and mention its number.' );
+        $current = (string)$t->attribute( 'status' );
+        $claim = false;
+        if ( $staff && !(int)$t->attribute( 'assignee_id' ) && $this->settings->value( 'AssignmentSettings', 'ClaimOnReply', 'enabled' ) === 'enabled' )
+        {
+            // Claiming is skipped when the person may not change the assignee in the ticket's status.
+            $right = $this->rules()->fieldRight( $t, 'assignee' );
+            $claim = $right !== null && $right['mode'] === 'editable';
+        }
+        if ( $staff && (string)$status !== '' && $next === (string)$status && $next !== $current && $next !== $set->role( 'StaffReply' ) )
+        {
+            // A chosen status needs the fields that are required in it; the claim of this reply fills the assignee.
+            $missing = $this->rules()->missingRequired( $t, $next );
+            if ( $missing === null )
+                return self::fail( ticketsystemRules::READ_ERROR, array( 'status' => ticketsystemRules::READ_ERROR ) );
+            if ( $claim )
+                unset( $missing['assignee'] );
+            if ( $missing )
+                return self::fail( implode( ' ', $missing ), $missing );
+        }
         $ticketObject = $t->contentObject();
         if ( !$ticketObject )
             return self::fail( 'This ticket cannot be found.' );
@@ -491,7 +633,7 @@ class ticketsystemService
         $t->setAttribute( 'modified', $now );
         if ( $staff && !(int)$t->attribute( 'responded' ) )
             $t->setAttribute( 'responded', $now );
-        if ( $staff && !(int)$t->attribute( 'assignee_id' ) && $this->settings->value( 'AssignmentSettings', 'ClaimOnReply', 'enabled' ) === 'enabled' )
+        if ( $claim )
         {
             $t->setAttribute( 'assignee_id', $uid );
             $t->setAttribute( 'assigned', $now );
@@ -512,12 +654,11 @@ class ticketsystemService
             self::event( $t, $uid, 'status', $before, $next );
         if ( $next !== $before && $set->isDone( $next ) )
             ( new ticketsystemCsat( $this->settings ) )->ask( $t );
-        if ( $canned )
-            $this->applyCannedActions( $t, $canned );
+        $notes = $canned ? $this->applyCannedActions( $t, $canned ) : array();
         $this->syncStateAttribute( $t );
         eZContentObject::clearCache( array( (int)$t->attribute( 'contentobject_id' ), (int)$post->attribute( 'id' ) ) );
         $mail = $this->mailer->sendPost( $t, $post, $uid, false, $staff );
-        return array( 'ok' => true, 'message' => 'Your reply was added. A copy is on its way to your e-mail.', 'errors' => array(),
+        return array( 'ok' => true, 'message' => implode( ' ', array_merge( array( 'Your reply was added. A copy is on its way to your e-mail.' ), $notes ) ), 'errors' => array(),
                       'post' => $post, 'mail' => $mail );
     }
 
@@ -528,9 +669,201 @@ class ticketsystemService
             || in_array( (string)$t->attribute( 'account_key' ), $this->access->keys(), true );
     }
 
+    /** @var ticketsystemRules|null */
+    protected $rules;
+
+    /** The rules of the signed-in person (one instance per service). */
+    protected function rules(): ticketsystemRules
+    {
+        if ( $this->rules === null )
+            $this->rules = new ticketsystemRules( $this->access, $this->settings );
+        return $this->rules;
+    }
+
+    /**
+     * Why the person may not change a built-in field of the ticket now, as a refusal, or null when they may.
+     *
+     * @param string $field priority, queue or assignee
+     */
+    protected function fieldRefusal( ticketsystemTicket $t, $field )
+    {
+        $right = $this->rules()->fieldRight( $t, $field );
+        if ( $right === null )
+            return self::fail( ticketsystemRules::READ_ERROR, array( $field => ticketsystemRules::READ_ERROR ) );
+        if ( $right['mode'] === 'editable' )
+            return null;
+        $message = sprintf( 'You cannot change %s now.', ticketsystemRules::FIELD_NAMES[$field] );
+        return self::fail( $message, array( $field => $message ) );
+    }
+
+    /**
+     * What the person may do with the fields of the ticket now. Unreadable rules give read-only fields.
+     *
+     * @return array field => editable, required, readonly or hidden; empty when the person cannot read the ticket
+     */
+    public function fieldRights( ticketsystemTicket $t )
+    {
+        if ( !$this->access->canRead( $t ) )
+            return array();
+        $out = array();
+        foreach ( ticketsystemFieldRights::BUILTIN as $field )
+        {
+            $right = $this->rules()->fieldRight( $t, $field );
+            if ( $right === null )
+                $out[$field] = 'readonly';
+            else
+                $out[$field] = $right['required'] ? 'required' : $right['mode'];
+        }
+        foreach ( ticketsystemField::forQueue( (string)$t->attribute( 'category' ), $this->access->isStaff() ) as $def )
+        {
+            $key = 'cf_' . $def->attribute( 'identifier' );
+            $right = $this->rules()->fieldRight( $t, $key );
+            if ( $right === null )
+                $out[$key] = 'readonly';
+            else
+                $out[$key] = $right['required'] ? 'required' : $right['mode'];
+        }
+        return $out;
+    }
+
+    /**
+     * Works out the status a chosen change leads to and whether it is allowed.
+     *
+     * @return array the new status or null, the refusal message or null, the error key
+     */
+    protected function statusTarget( ticketsystemTicket $t, $action, $status )
+    {
+        $set = $this->settings->statusSet();
+        $current = (string)$t->attribute( 'status' );
+        $queue = (string)$t->attribute( 'category' );
+        $table = $this->rules()->transitions( $queue );
+        if ( $table === null )
+            return array( null, ticketsystemRules::READ_ERROR, 'status' );
+        if ( !$table->governs( $queue ) )
+        {
+            if ( $action === 'resolve' && $this->access->canReply( $t ) && $set->customerMayResolve( $current ) )
+                return array( $set->role( 'Resolved' ), null, '' );
+            if ( $action === 'reopen' && $this->access->canReply( $t ) && $set->customerMayReopen( $current ) )
+                return array( $set->role( 'Reopen' ), null, '' );
+            if ( $action === 'set' && $this->access->isStaff() && in_array( (string)$status, $set->staffChoices, true ) )
+                return array( (string)$status, null, '' );
+            return array( null, 'This change is not possible now.', '' );
+        }
+        // In a governed queue the usual gates stay (solving needs an open ticket, reopening a solved one) and the
+        // table decides which pairs are allowed.
+        $mayReply = $this->access->canReply( $t );
+        if ( $action === 'resolve' && $mayReply && $set->customerMayResolve( $current ) )
+            $next = $set->role( 'Resolved' );
+        else if ( $action === 'reopen' && $mayReply && $set->customerMayReopen( $current ) )
+            $next = $set->role( 'Reopen' );
+        else if ( $action === 'set' && ( $mayReply || $this->access->isStaff() ) && $set->has( (string)$status ) )
+            $next = (string)$status;
+        else
+            return array( null, 'This change is not possible now.', '' );
+        if ( $next !== $current && !$table->allows( $queue, $current, $next, $this->rules()->roleIds() ) )
+            return array( null, sprintf( 'You cannot change the status from %s to %s.', $set->label( $current ), $set->label( $next ) ), 'status' );
+        return array( $next, null, '' );
+    }
+
+    /**
+     * Why the status chosen with a staff reply is refused in a queue with a transition table, or null when it is allowed.
+     * The current status and the set's staff-reply status are always allowed; without a table nothing is checked.
+     */
+    protected function replyStatusRefusal( ticketsystemTicket $t, $status )
+    {
+        $set = $this->settings->statusSet();
+        $current = (string)$t->attribute( 'status' );
+        if ( $status === $current || $status === $set->role( 'StaffReply' ) || $set->isClosed( $current ) )
+            return null;
+        $queue = (string)$t->attribute( 'category' );
+        $table = $this->rules()->transitions( $queue );
+        if ( $table === null )
+            return ticketsystemRules::READ_ERROR;
+        if ( !$table->governs( $queue ) )
+            return null;
+        if ( $set->has( $status ) && $table->allows( $queue, $current, $status, $this->rules()->roleIds() ) )
+            return null;
+        // The status comes from the request: show a label only for a status the set knows.
+        return sprintf( 'You cannot change the status from %s to %s.', $set->label( $current ), $set->has( $status ) ? $set->label( $status ) : '?' );
+    }
+
+    /** Whether the signed-in person is a member of the staff (manage). */
+    public function isStaff()
+    {
+        return $this->access->isStaff();
+    }
+
+    /** The status set the service works with. */
+    public function statusSet()
+    {
+        return $this->settings->statusSet();
+    }
+
+    /**
+     * Whether the ticket's queue has a transition table, so the status choices come from the table.
+     *
+     * @return bool|null null when the rules cannot be read
+     */
+    public function statusGoverned( ticketsystemTicket $t )
+    {
+        $queue = (string)$t->attribute( 'category' );
+        $table = $this->rules()->transitions( $queue );
+        return $table === null ? null : $table->governs( $queue );
+    }
+
+    /** Whether the person may make this chosen status change now (the check changeStatus() makes). */
+    public function mayChangeStatus( ticketsystemTicket $t, $action, $status = '' )
+    {
+        if ( !$this->access->canRead( $t ) )
+            return false;
+        list( $next ) = $this->statusTarget( $t, $action, $status );
+        return $next !== null;
+    }
+
+    /**
+     * The status changes the person may choose on the ticket now.
+     *
+     * @return array of array( id, label, action ) with action "set", "resolve" or "reopen"
+     */
+    public function statusChoices( ticketsystemTicket $t )
+    {
+        if ( !$this->access->canRead( $t ) )
+            return array();
+        $set = $this->settings->statusSet();
+        $current = (string)$t->attribute( 'status' );
+        $queue = (string)$t->attribute( 'category' );
+        $table = $this->rules()->transitions( $queue );
+        if ( $table === null )
+            return array();
+        $isStaff = $this->access->isStaff();
+        $mayReply = $this->access->canReply( $t );
+        $out = array();
+        if ( !$table->governs( $queue ) )
+        {
+            foreach ( ticketsystemTransitionTable::todayTargets( $set, $current, $isStaff, $mayReply ) as $action => $statuses )
+                foreach ( $statuses as $status )
+                    $out[] = array( 'id' => $status, 'label' => $set->label( $status ), 'action' => $action );
+            return $out;
+        }
+        // Unlike the list without a table, this one never offers the current status.
+        foreach ( $table->targets( $queue, $current, $this->rules()->roleIds() ) as $status )
+        {
+            if ( !$isStaff && $status === $set->role( 'Resolved' ) )
+                $action = 'resolve';
+            else if ( !$isStaff && $status === $set->role( 'Reopen' ) && $set->isDone( $current ) )
+                $action = 'reopen';
+            else
+                $action = 'set';
+            if ( $this->mayChangeStatus( $t, $action, $status ) )
+                $out[] = array( 'id' => $status, 'label' => $set->label( $status ), 'action' => $action );
+        }
+        return $out;
+    }
+
     /**
      * Changes the status: the customer can mark a ticket solved ("resolve") or open a solved one again ("reopen");
-     * staff (manage) can set any status of StaffChoices.
+     * staff (manage) can set any status of StaffChoices. A queue with a transition table allows only what the table
+     * gives the person's roles.
      */
     public function changeStatus( ticketsystemTicket $t, $action, $status = '' )
     {
@@ -538,16 +871,16 @@ class ticketsystemService
             return self::fail( 'You cannot change this ticket.' );
         $set = $this->settings->statusSet();
         $current = (string)$t->attribute( 'status' );
-        if ( $action === 'resolve' && $this->access->canReply( $t ) && $set->customerMayResolve( $current ) )
-            $next = $set->role( 'Resolved' );
-        else if ( $action === 'reopen' && $this->access->canReply( $t ) && $set->customerMayReopen( $current ) )
-            $next = $set->role( 'Reopen' );
-        else if ( $action === 'set' && $this->access->isStaff() && in_array( (string)$status, $set->staffChoices, true ) )
-            $next = (string)$status;
-        else
-            return self::fail( 'This change is not possible now.' );
+        list( $next, $message, $key ) = $this->statusTarget( $t, $action, $status );
+        if ( $next === null )
+            return self::fail( $message, $key !== '' ? array( $key => $message ) : array() );
         if ( $next === $current )
             return array( 'ok' => true, 'message' => 'Nothing changed.', 'errors' => array() );
+        $missing = $this->rules()->missingRequired( $t, $next );
+        if ( $missing === null )
+            return self::fail( ticketsystemRules::READ_ERROR, array( 'status' => ticketsystemRules::READ_ERROR ) );
+        if ( $missing )
+            return self::fail( implode( ' ', $missing ), $missing );
         $now = time();
         $this->applyStatus( $t, $next, $now );
         $t->setAttribute( 'modified', $now );
@@ -739,12 +1072,24 @@ class ticketsystemService
                     $fieldRows[$identifier] = $row ? $row->asArray() : null;
                 }
                 $field = $fieldRows[$identifier];
+                // a field the rules hide from the reader keeps its changes out of the history, too
+                $right = $field ? $this->rules()->fieldRight( $t, $k ) : array( 'mode' => 'readonly' );
+                if ( $right === null || $right['mode'] === 'hidden' )
+                    continue;
                 $show = function ( $v ) use ( $field ) {
                     return $field ? ticketsystemFieldType::display( $field, $v, ticketsystemFields::userNames( $field, $v ) ) : $v;
                 };
                 $out[] = array( 'kind' => 'field', 'field' => $field ? (string)$field['name'] : $identifier, 'actor' => $name( $e->attribute( 'actor_id' ) ),
                                 'created' => (int)$e->attribute( 'created' ), 'old' => $show( $old ), 'new' => $show( $new ) );
                 continue;
+            }
+            // a built-in field the rules hide from the reader keeps its changes out of the history, too
+            $builtIn = array( 'priority' => 'priority', 'category' => 'queue', 'assign' => 'assignee', 'claim' => 'assignee', 'unassign' => 'assignee' );
+            if ( isset( $builtIn[$k] ) )
+            {
+                $right = $this->rules()->fieldRight( $t, $builtIn[$k] );
+                if ( $right === null || $right['mode'] === 'hidden' )
+                    continue;
             }
             $out[] = array( 'kind' => $k, 'actor' => $name( $e->attribute( 'actor_id' ) ), 'created' => (int)$e->attribute( 'created' ),
                             'old' => $label( $k, $old ), 'new' => $label( $k, $new ) );
@@ -813,6 +1158,9 @@ class ticketsystemService
     {
         if ( !$this->access->isStaff() || !$this->access->canRead( $t ) )
             return self::fail( 'You cannot assign this ticket.' );
+        $refusal = $this->fieldRefusal( $t, 'assignee' );
+        if ( $refusal !== null )
+            return $refusal;
         $me = $this->access->userId();
         $userId = (int)$userId === 0 ? $me : (int)$userId;
         $old = (int)$t->attribute( 'assignee_id' );
@@ -820,6 +1168,13 @@ class ticketsystemService
         {
             if ( !$old )
                 return array( 'ok' => true, 'message' => 'Nothing changed.', 'errors' => array() );
+            $right = $this->rules()->fieldRight( $t, 'assignee' );
+            if ( $right['required'] )
+            {
+                $message = sprintf( '%s is required in the status %s.', ticketsystemRules::FIELD_NAMES['assignee'],
+                                    $this->settings->statusSet()->label( (string)$t->attribute( 'status' ) ) );
+                return self::fail( $message, array( 'assignee' => $message ) );
+            }
             $t->setAttribute( 'assignee_id', 0 );
             $t->setAttribute( 'assigned', 0 );
             $t->setAttribute( 'modified', time() );
@@ -889,6 +1244,9 @@ class ticketsystemService
         $prios = $this->settings->priorities();
         if ( !$this->access->isStaff() || !$this->access->canRead( $t ) || !isset( $prios[$priority] ) )
             return self::fail( 'This change is not possible now.' );
+        $refusal = $this->fieldRefusal( $t, 'priority' );
+        if ( $refusal !== null )
+            return $refusal;
         $old = (string)$t->attribute( 'priority' );
         if ( $old === (string)$priority )
             return array( 'ok' => true, 'message' => 'Nothing changed.', 'errors' => array() );
@@ -920,6 +1278,9 @@ class ticketsystemService
         $cats = $this->settings->categories();
         if ( !$this->access->isStaff() || !$this->access->canRead( $t ) || !isset( $cats[$category] ) )
             return self::fail( 'This change is not possible now.' );
+        $refusal = $this->fieldRefusal( $t, 'queue' );
+        if ( $refusal !== null )
+            return $refusal;
         $old = (string)$t->attribute( 'category' );
         if ( $old === (string)$category )
             return array( 'ok' => true, 'message' => 'Nothing changed.', 'errors' => array() );
@@ -1201,14 +1562,35 @@ class ticketsystemService
         $me = eZContentObject::fetch( $this->access->userId() );
         $cats = $this->settings->categories();
         $prios = $this->settings->priorities();
-        return self::expand( (string)$c->attribute( 'body' ), ticketsystemFields::cannedValues( $t ) + self::cannedValues( array(
+        return self::expand( (string)$c->attribute( 'body' ), $this->withoutHiddenFields( $t, ticketsystemFields::cannedValues( $t ) + self::cannedValues( array(
             'number' => (string)$t->attribute( 'number' ), 'subject' => (string)$t->attribute( 'subject' ),
             'status' => $this->settings->statusSet()->label( $t->attribute( 'status' ) ),
             'queue' => isset( $cats[$t->attribute( 'category' )] ) ? $cats[$t->attribute( 'category' )] : '',
             'priority' => isset( $prios[$t->attribute( 'priority' )] ) ? $prios[$t->attribute( 'priority' )] : '',
             'customer' => $opener ? (string)$opener->attribute( 'name' ) : '', 'customer_first' => self::firstNameOf( $opener ),
             'staff' => $me ? (string)$me->attribute( 'name' ) : '', 'staff_first' => self::firstNameOf( $me ),
-            'site_url' => $this->mailer->siteUrl(), 'site' => $this->mailer->brand() ) ) );
+            'site_url' => $this->mailer->siteUrl(), 'site' => $this->mailer->brand() ) ) ) );
+    }
+
+    /**
+     * Blanks the placeholder values of the fields the rules hide from the reader (cf_<identifier>, queue, priority); a
+     * field whose rules cannot be read counts as hidden. The one place canned texts and their previews pass through.
+     *
+     * @param string[] $values placeholder => value
+     * @return string[]
+     */
+    protected function withoutHiddenFields( ticketsystemTicket $t, array $values )
+    {
+        foreach ( $values as $name => $value )
+        {
+            $field = strncmp( $name, 'cf_', 3 ) === 0 ? $name : ( $name === 'queue' || $name === 'priority' ? $name : null );
+            if ( $field === null )
+                continue;
+            $right = $this->rules()->fieldRight( $t, $field );
+            if ( $right === null || $right['mode'] === 'hidden' )
+                $values[$name] = '';
+        }
+        return $values;
     }
 
     /**
@@ -1234,15 +1616,32 @@ class ticketsystemService
         }, (string)$text );
     }
 
-    /** The changes a macro makes after its reply was sent: priority, assign to the sender; counts the use. */
+    /**
+     * The changes a macro makes after its reply was sent: priority, assign to the sender; counts the use. A change of a
+     * field the sender may not change now is skipped.
+     *
+     * @return string[] notes on the changes that were skipped
+     */
     protected function applyCannedActions( ticketsystemTicket $t, ticketsystemCannedReply $c )
     {
+        $notes = array();
         if ( (string)$c->attribute( 'set_priority' ) !== '' && (string)$c->attribute( 'set_priority' ) !== (string)$t->attribute( 'priority' ) )
-            $this->changePriority( $t, (string)$c->attribute( 'set_priority' ) );
+        {
+            if ( $this->fieldRefusal( $t, 'priority' ) === null )
+                $this->changePriority( $t, (string)$c->attribute( 'set_priority' ) );
+            else
+                $notes[] = "The macro's priority was not applied.";
+        }
         if ( (int)$c->attribute( 'assign_self' ) && (int)$t->attribute( 'assignee_id' ) !== $this->access->userId() )
-            $this->assign( $t, 0 );
+        {
+            if ( $this->fieldRefusal( $t, 'assignee' ) === null )
+                $this->assign( $t, 0 );
+            else
+                $notes[] = "The macro's assignment was not applied.";
+        }
         $c->setAttribute( 'use_count', (int)$c->attribute( 'use_count' ) + 1 );
         $c->store();
+        return $notes;
     }
 
     /** The canned replies the reader may keep (the management page): the ones whose owner the policy reaches. */

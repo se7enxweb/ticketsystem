@@ -280,3 +280,30 @@ CREATE TABLE ticketsystem_cc_refusal (
   UNIQUE KEY ticketsystem_ccref_item ( ticket_id, email_hash )
 ) ENGINE=InnoDB;
 
+CREATE TABLE ticketsystem_transition (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  role_id int(11) NOT NULL DEFAULT '0',
+  queue varchar(64) NOT NULL DEFAULT '',
+  from_status varchar(32) NOT NULL DEFAULT '',
+  to_status varchar(32) NOT NULL DEFAULT '',
+  modified int(11) NOT NULL DEFAULT '0',
+  modified_by int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_trans_rule ( role_id, queue, from_status, to_status ),
+  KEY ticketsystem_trans_queue ( queue )
+) ENGINE=InnoDB;
+
+CREATE TABLE ticketsystem_field_rule (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  role_id int(11) NOT NULL DEFAULT '0',
+  queue varchar(64) NOT NULL DEFAULT '',
+  status varchar(32) NOT NULL DEFAULT '',
+  field_key varchar(64) NOT NULL DEFAULT '',
+  field_mode varchar(16) NOT NULL DEFAULT '',
+  modified int(11) NOT NULL DEFAULT '0',
+  modified_by int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_frule_rule ( role_id, queue, status, field_key ),
+  KEY ticketsystem_frule_queue ( queue )
+) ENGINE=InnoDB;
+

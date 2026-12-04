@@ -89,6 +89,24 @@ checks that each one has a rule in the kernel's `components.css`. The same test 
 `<script>` without `src` out of the templates, except two classic content-edit templates that still carry an inline
 handler (`override/templates/edit_ticket.tpl`, `templates/ticketsystem/ticketsystem.tpl`).
 
+## The rules page: `ticketsystem/rules/<section>`
+
+Policy function `rules` ([permissions.md](permissions.md)); a user without it gets access denied, and no POST is read.
+Shown in the left menu (group Manage) and in the settings page to its holders only. Sections, as tabs:
+
+- `transitions`: which status changes each role may make in a queue ([transitions.md](transitions.md)).
+- `fields`: the field rights per role, queue and status; a select per field and status offers the modes
+  (editable, required, read only, hidden) or "No rule".
+
+The page is built top down: the sections, the queues (a badge says whether rules apply or today's rules are followed),
+the roles, then the matrix of the chosen role and queue. View parameters `(role)/<role id>` and `(queue)/<identifier>`
+(`all` for every queue; a queue named `all` or starting with `~` gets a leading `~`) keep the choice, and the links keep the section. Every form posts the form token and is
+answered by a redirect with a message. "Start from today's rules" fills an empty queue, "Back to today's rules" (with a
+confirmation) removes the queue's rows, and the list of stale rules (a removed role, queue, status or field) has a
+button that removes them. A message says when a save or a removal leaves a queue without rules, so it follows today's
+rules again. The page works without JavaScript. The templates are `design/admin4/templates/ticketsystem/rules.tpl`
+(buttons with icons) and `design/standard/templates/ticketsystem/rules.tpl`.
+
 ## Staff pages: search, reports, canned replies (1.1)
 
 | View | Policy | Page |

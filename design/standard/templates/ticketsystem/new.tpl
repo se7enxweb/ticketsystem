@@ -1,6 +1,6 @@
 {* ticketsystem/new (doc/views.md): the form of a new ticket.
    Input: $values (subject, body, category, priority, subscription_id), $field_errors, $categories, $priorities,
-   $sites (Katalyst: id, label), $fields (custom field rows), $fields_any, $ts_token, $ts_token_field, the frame's variables. No inline CSS. *}
+   $field_rights (priority, queue: editable, required, readonly or hidden), $sites (Katalyst: id, label), $fields (custom field rows), $fields_any, $ts_token, $ts_token_field, the frame's variables. No inline CSS. *}
 {def $tsI = 'extension/ticketsystem'}
 {include uri='design:ticketsystem/parts/open.tpl'}
 
@@ -37,19 +37,31 @@
             {if is_set( $field_errors.subject )}<p class="ktl-field-error ts-field-error" id="ts-subject-error">{$field_errors.subject|i18n( $tsI )|wash}</p>{/if}
         </div>
         <div class="ktl-fields-2 ts-fields-2">
+            {if $field_rights.queue|ne( 'hidden' )}
             <div class="ktl-field ts-field">
-                <label for="ts-category">{'Category'|i18n( $tsI )}</label>
+                {if $field_rights.queue|eq( 'readonly' )}
+                <p id="ts-category-readonly">{'Category'|i18n( $tsI )}: {$categories[$values.category]|i18n( $tsI )|wash}</p>
+                {else}
+                <label for="ts-category">{'Category'|i18n( $tsI )}{if $field_rights.queue|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
                 <select class="ktl-input ts-input" id="ts-category" name="TicketCategory">
                 {foreach $categories as $id => $label}<option value="{$id|wash}"{if $values.category|eq( $id )} selected="selected"{/if}>{$label|i18n( $tsI )|wash}</option>{/foreach}
                 </select>
                 {if $fields_any}<p class="ktl-muted ktl-small ts-muted ts-small">{'After changing the category, use "Show the fields of this category" below.'|i18n( $tsI )}</p>{/if}
+                {/if}
             </div>
+            {/if}
+            {if $field_rights.priority|ne( 'hidden' )}
             <div class="ktl-field ts-field">
-                <label for="ts-priority">{'Priority'|i18n( $tsI )}</label>
+                {if $field_rights.priority|eq( 'readonly' )}
+                <p id="ts-priority-readonly">{'Priority'|i18n( $tsI )}: {$priorities[$values.priority]|i18n( $tsI )|wash}</p>
+                {else}
+                <label for="ts-priority">{'Priority'|i18n( $tsI )}{if $field_rights.priority|eq( 'required' )} {'(required)'|i18n( $tsI )}{/if}</label>
                 <select class="ktl-input ts-input" id="ts-priority" name="TicketPriority">
                 {foreach $priorities as $id => $label}<option value="{$id|wash}"{if $values.priority|eq( $id )} selected="selected"{/if}>{$label|i18n( $tsI )|wash}</option>{/foreach}
                 </select>
+                {/if}
             </div>
+            {/if}
         </div>
         {if $sites|count}
         <div class="ktl-field ts-field">
@@ -76,7 +88,7 @@
         {/if}
         <p class="ktl-actions ts-actions">
             <button type="submit" class="ktl-btn is-primary ts-btn is-primary" name="TicketCreate" value="1" id="ts-create">{'Open the ticket'|i18n( $tsI )}</button>
-            {if $fields_any}<button type="submit" class="ktl-btn is-ghost ts-btn is-ghost" name="TicketFieldsRefresh" value="1" formnovalidate id="ts-fields-refresh">{'Show the fields of this category'|i18n( $tsI )}</button>{/if}
+            {if and( $fields_any, $field_rights.queue|ne( 'readonly' ), $field_rights.queue|ne( 'hidden' ) )}<button type="submit" class="ktl-btn is-ghost ts-btn is-ghost" name="TicketFieldsRefresh" value="1" formnovalidate id="ts-fields-refresh">{'Show the fields of this category'|i18n( $tsI )}</button>{/if}
             <a class="ktl-btn is-ghost ts-btn is-ghost" href={'ticketsystem/list'|ezurl}>{'Cancel'|i18n( $tsI )}</a>
         </p>
     </form>

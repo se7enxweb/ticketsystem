@@ -72,6 +72,13 @@ $ViewList['time'] = array(
     'default_navigation_part' => 'ezticketsystemnavigationpart',
     'params' => array(),
     'unordered_params' => array( 'from' => 'from', 'to' => 'to', 'account' => 'account', 'user' => 'user', 'billable' => 'billable', 'billed' => 'billed', 'activity' => 'activity', 'format' => 'format' ) );
+// the status transitions per role and queue (ticketsystem/rules; doc/transitions.md)
+$ViewList['rules'] = array(
+    'script' => 'rules.php',
+    'functions' => array( 'rules' ),
+    'default_navigation_part' => 'ezticketsystemnavigationpart',
+    'params' => array( 'Section' ),
+    'unordered_params' => array( 'role' => 'role', 'queue' => 'queue' ) );
 $ViewList['settings'] = array(
     'script' => 'settings.php',
     'default_navigation_part' => 'ezticketsystemnavigationpart',
@@ -138,6 +145,8 @@ $FunctionList['canned'] = array( 'CannedScope' => array(
         array( 'Name' => 'Shared', 'value' => '2' ) ) ) );
 // create, change, retire and delete custom field definitions
 $FunctionList['fields'] = array();
+// decide which status changes each role may make per queue (no limitation; not granted by the installer)
+$FunctionList['rules'] = array();
 // the functions of ticketsystem 1.x, kept for the roles that use them
 $FunctionList['use'] = array();
 $FunctionList['deligate'] = array();

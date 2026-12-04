@@ -519,6 +519,74 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "ticketsystem_transition",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "role_id": 1,
+                        "queue": 1,
+                        "from_status": 1,
+                        "to_status": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_trans_rule",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "queue": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_trans_queue"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ticketsystem_field_rule",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "role_id": 1,
+                        "queue": 1,
+                        "status": 1,
+                        "field_key": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_frule_rule",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "queue": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_frule_queue"
+                    }
+                }
+            ]
         }
     ]
 }

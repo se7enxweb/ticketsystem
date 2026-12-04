@@ -295,3 +295,32 @@ CREATE TABLE ticketsystem_cc_refusal (
 
 CREATE  UNIQUE INDEX ticketsystem_cc_refusal__ticketsystem_ccref_item ON ticketsystem_cc_refusal  ( ticket_id, email_hash );
 
+CREATE TABLE ticketsystem_transition (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  role_id INTEGER(11) NOT NULL DEFAULT '0',
+  queue varchar(64) NOT NULL DEFAULT '',
+  from_status varchar(32) NOT NULL DEFAULT '',
+  to_status varchar(32) NOT NULL DEFAULT '',
+  modified INTEGER(11) NOT NULL DEFAULT '0',
+  modified_by INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  INDEX ticketsystem_transition__ticketsystem_trans_queue ON ticketsystem_transition  ( queue );
+
+CREATE  UNIQUE INDEX ticketsystem_transition__ticketsystem_trans_rule ON ticketsystem_transition  ( role_id, queue, from_status, to_status );
+
+CREATE TABLE ticketsystem_field_rule (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  role_id INTEGER(11) NOT NULL DEFAULT '0',
+  queue varchar(64) NOT NULL DEFAULT '',
+  status varchar(32) NOT NULL DEFAULT '',
+  field_key varchar(64) NOT NULL DEFAULT '',
+  field_mode varchar(16) NOT NULL DEFAULT '',
+  modified INTEGER(11) NOT NULL DEFAULT '0',
+  modified_by INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  INDEX ticketsystem_field_rule__ticketsystem_frule_queue ON ticketsystem_field_rule  ( queue );
+
+CREATE  UNIQUE INDEX ticketsystem_field_rule__ticketsystem_frule_rule ON ticketsystem_field_rule  ( role_id, queue, status, field_key );
+

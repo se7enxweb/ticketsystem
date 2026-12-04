@@ -7,6 +7,7 @@
     <li>{if $section|eq( $tsK )}<span class="is-current" aria-current="page">{$tsL|i18n( $tsI )}</span>{else}<a href={concat( 'ticketsystem/settings/', $tsK )|ezurl}>{$tsL|i18n( $tsI )}</a>{/if}</li>
 {/foreach}
 <li><a href={'ticketsystem/fields'|ezurl}>{'Custom fields'|i18n( $tsI )}</a></li>
+{if $ts_admin.may_rules}<li><a href={'ticketsystem/rules/transitions'|ezurl}>{'Rules'|i18n( $tsI )}</a></li>{/if}
 {if $ts_admin.import}<li>{if $section|eq( 'import' )}<span class="is-current" aria-current="page">{'Import'|i18n( $tsI )}</span>{else}<a href={'ticketsystem/settings/import'|ezurl}>{'Import'|i18n( $tsI )}</a>{/if}</li>{/if}
 </ul>
 

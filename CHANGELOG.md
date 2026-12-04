@@ -34,6 +34,16 @@ Custom fields. Run `bin/php/install.php` after updating: it adds the tables `tic
   `ticketsystem/unsubscribe/<token>` removes the address from that ticket and keeps it from being added again
   ([doc/watchers.md](doc/watchers.md)).
 - Added: A database test base on throwaway databases.
+- Added: Tables `ticketsystem_transition` and `ticketsystem_field_rule` for status changes and field rights per role and
+  queue (run `bin/php/install.php`; empty tables keep today's behaviour).
+- Added: Status changes follow the transition table per role and queue: the status select, the Resolve and Reopen
+  buttons, replies and canned replies offer and accept only the allowed changes, and a refused change writes nothing
+  ([doc/transitions.md](doc/transitions.md)). A queue without rows behaves as before; a read error refuses (fails closed).
+- Added: Field rights per role, queue and status for priority, queue, assignee and custom fields: editable, read-only,
+  hidden or required. Hidden values are left out of the page, the history and the canned reply placeholders;
+  the new ticket form follows the same rules.
+- Added: The rules page `ticketsystem/rules` (policy function `rules`, not granted by the installer) to edit the transition
+  table and the field rights per role and queue, with a link in the settings ([doc/views.md](doc/views.md)).
 - Changed: The administration templates moved from `design/admin` to `design/admin4`; the classic design `admin` is no
   longer served, and the classic left menu is removed. Use admin4 or admin4l.
 - Changed: Every control of the administration is a `<button>`.

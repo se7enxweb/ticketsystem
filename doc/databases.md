@@ -42,6 +42,8 @@ The tests check that every file is current.
 | `ticketsystem_notify` | 1.4: the mail preferences of a user (post scope, delivery, assignment notices, SLA alerts); one row per user, no row means the default of the role |
 | `ticketsystem_digest` | 1.4: mail items waiting for a digest, one row per user, kind, ticket and post |
 | `ticketsystem_cc_refusal` | 1.4: CC addresses that unsubscribed from a ticket, kept as the sha256 hash of the lower-case address |
+| `ticketsystem_transition` | 1.4: the status changes a role may make in a queue (role, queue, from status, to status, `*` for any); no rows for a queue = today's rules |
+| `ticketsystem_field_rule` | 1.4: the right of a role to see or change a field of a queue in a status (`field_key`, `field_mode`: hidden, readonly, editable, required); no rows = today's rules |
 
 ## Portable queries
 
