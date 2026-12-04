@@ -25,7 +25,7 @@ class ticketsystemSchema
     const TABLES = array( 'ticketsystem_ticket', 'ticketsystem_counter', 'ticketsystem_note', 'ticketsystem_event', 'ticketsystem_canned',
                           'ticketsystem_attachment', 'ticketsystem_post', 'ticketsystem_mailin', 'ticketsystem_import',
                           'ticketsystem_escalation', 'ticketsystem_cc', 'ticketsystem_time', 'ticketsystem_field',
-                          'ticketsystem_field_value' );
+                          'ticketsystem_field_value', 'ticketsystem_notify', 'ticketsystem_digest', 'ticketsystem_cc_refusal' );
 
     /** @return array generic schema (without _info) */
     public static function definition()
@@ -184,6 +184,21 @@ class ticketsystemSchema
                     'value_int' => $int, 'modified' => $int, 'modified_by' => $int ),
                 array( 'ticketsystem_fvalue_unique' => array( 'type' => 'unique', 'fields' => array( 'ticket_id', 'field_id' ) ),
                        'ticketsystem_fvalue_field' => $index( 'field_id', 'value_int' ) ) ),
+            // the mails a user wants: one row per user, absent = the default of the role (ticketsystemNotify)
+            'ticketsystem_notify' => $table( 'ticketsystem_notify', array(
+                    'user_id' => $int, 'post_scope' => $varchar( 16 ), 'delivery' => $varchar( 16 ),
+                    'assign_notice' => $varchar( 16 ), 'sla_alerts' => $varchar( 16 ), 'modified' => $int ),
+                array( 'ticketsystem_notify_user' => array( 'type' => 'unique', 'fields' => array( 'user_id' ) ) ) ),
+            // mails waiting for a digest: one row per user, kind, ticket and post; claimed and sent by the digest run
+            'ticketsystem_digest' => $table( 'ticketsystem_digest', array(
+                    'user_id' => $int, 'ticket_id' => $int, 'kind' => $varchar( 16 ), 'post_id' => $int, 'created' => $int,
+                    'claimed' => $int, 'run_key' => $varchar( 32 ), 'attempts' => $int, 'sent' => $int, 'result' => $varchar( 16 ) ),
+                array( 'ticketsystem_digest_item' => array( 'type' => 'unique', 'fields' => array( 'user_id', 'kind', 'ticket_id', 'post_id' ) ),
+                       'ticketsystem_digest_due' => $index( 'sent', 'user_id' ) ) ),
+            // CC addresses that unsubscribed from a ticket: only the hash of the lower-case address is kept
+            'ticketsystem_cc_refusal' => $table( 'ticketsystem_cc_refusal', array(
+                    'ticket_id' => $int, 'email_hash' => $varchar( 64 ), 'created' => $int ),
+                array( 'ticketsystem_ccref_item' => array( 'type' => 'unique', 'fields' => array( 'ticket_id', 'email_hash' ) ) ) ),
         );
     }
 

@@ -437,6 +437,88 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "ticketsystem_notify",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "user_id": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_notify_user",
+                        "unique": true
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ticketsystem_digest",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "user_id": 1,
+                        "kind": 1,
+                        "ticket_id": 1,
+                        "post_id": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_digest_item",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "sent": 1,
+                        "user_id": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_digest_due"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ticketsystem_cc_refusal",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "ticket_id": 1,
+                        "email_hash": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_ccref_item",
+                        "unique": true
+                    }
+                }
+            ]
         }
     ]
 }

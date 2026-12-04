@@ -451,3 +451,87 @@ CREATE INDEX ticketsystem_fvalue_field ON ticketsystem_field_value ( field_id, v
 
 CREATE UNIQUE INDEX ticketsystem_fvalue_unique ON ticketsystem_field_value ( ticket_id, field_id );
 
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_notify';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_notify (
+  id INTEGER NOT NULL,
+  user_id INTEGER DEFAULT 0 NOT NULL,
+  post_scope VARCHAR2(16),
+  delivery VARCHAR2(16),
+  assign_notice VARCHAR2(16),
+  sla_alerts VARCHAR2(16),
+  modified INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_notify_id_tr
+BEFORE INSERT ON ticketsystem_notify FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_notify.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE UNIQUE INDEX ticketsystem_notify_user ON ticketsystem_notify ( user_id );
+
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_digest';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_digest (
+  id INTEGER NOT NULL,
+  user_id INTEGER DEFAULT 0 NOT NULL,
+  ticket_id INTEGER DEFAULT 0 NOT NULL,
+  kind VARCHAR2(16),
+  post_id INTEGER DEFAULT 0 NOT NULL,
+  created INTEGER DEFAULT 0 NOT NULL,
+  claimed INTEGER DEFAULT 0 NOT NULL,
+  run_key VARCHAR2(32),
+  attempts INTEGER DEFAULT 0 NOT NULL,
+  sent INTEGER DEFAULT 0 NOT NULL,
+  result VARCHAR2(16),
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_digest_id_tr
+BEFORE INSERT ON ticketsystem_digest FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_digest.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE INDEX ticketsystem_digest_due ON ticketsystem_digest ( sent, user_id );
+
+CREATE UNIQUE INDEX ticketsystem_digest_item ON ticketsystem_digest ( user_id, kind, ticket_id, post_id );
+
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_cc_refusal';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_cc_refusal (
+  id INTEGER NOT NULL,
+  ticket_id INTEGER DEFAULT 0 NOT NULL,
+  email_hash VARCHAR2(64),
+  created INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_cc_refusal_id_tr
+BEFORE INSERT ON ticketsystem_cc_refusal FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_cc_refusal.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE UNIQUE INDEX ticketsystem_ccref_item ON ticketsystem_cc_refusal ( ticket_id, email_hash );
+

@@ -29,6 +29,7 @@ class ticketsystemSlaMailer extends ticketsystemMailer
     public function staff( ticketsystemTicket $t, array $userIds, array $addresses, $subject, array $lines, array $rows = array() )
     {
         $to = array();
+        $ofUsers = array();
         foreach ( array_unique( array_map( 'intval', $userIds ) ) as $id )
         {
             $u = eZUser::fetch( $id );
@@ -36,7 +37,10 @@ class ticketsystemSlaMailer extends ticketsystemMailer
                 continue;
             $a = new ticketsystemAccess( $u );
             if ( $a->isStaff() && $a->canRead( $t ) )
+            {
                 $to[] = strtolower( trim( (string)$u->attribute( 'email' ) ) );
+                $ofUsers[strtolower( trim( (string)$u->attribute( 'email' ) ) )] = true;
+            }
         }
         foreach ( $addresses as $address )
             if ( eZMail::validate( trim( (string)$address ) ) )
@@ -52,7 +56,7 @@ class ticketsystemSlaMailer extends ticketsystemMailer
                     'body' => array_map( function ( $l ) { return array( array( 'text' => $l ) ); }, array_slice( $lines, 1 ) ),
                     'rows' => $rows, 'url' => $url, 'footer' => 'You get this mail as support staff: the SLA escalation of this ticket.',
                     'rate_url' => '' );
-        return $this->deliver( $t, array_values( array_unique( array_filter( $to ) ) ), $c, 'alert', 'escalation alert' );
+        return $this->deliver( $t, array_values( array_unique( array_filter( $to ) ) ), $c, 'alert', 'escalation alert', $ofUsers );
     }
 
     /**
@@ -112,14 +116,17 @@ class ticketsystemSlaMailer extends ticketsystemMailer
     }
 
     /** Sends (or captures) one mail per address. */
-    protected function deliver( ticketsystemTicket $t, array $to, array $c, $kind, $what )
+    protected function deliver( ticketsystemTicket $t, array $to, array $c, $kind, $what, array $ofUsers = array() )
     {
         $out = array( 'recipients' => count( $to ), 'sent' => 0, 'captured' => 0, 'failed' => 0 );
         $host = parse_url( $this->siteUrl(), PHP_URL_HOST ) ?: 'ticketsystem.invalid';
         $number = strtolower( (string)$t->attribute( 'number' ) );
         $root = '<ticketsystem.' . $number . '@' . $host . '>';
+        $base = $c;
         foreach ( $to as $address )
         {
+            // only a user can change the preferences; a configured address gets no link
+            $c = isset( $ofUsers[$address] ) ? self::withPreferences( $base, $this->preferencesUrl() ) : $base;
             $id = '<ticketsystem.' . $number . '.' . $kind . '.' . bin2hex( random_bytes( 4 ) ) . '@' . $host . '>';
             $html = $this->html( $c );
             if ( $this->captured( $address ) )

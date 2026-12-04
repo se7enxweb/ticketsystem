@@ -20,6 +20,19 @@ Custom fields. Run `bin/php/install.php` after updating: it adds the tables `tic
   columns `activity` and `activity_name`.
 - Updated: The billable checkbox of the time fields becomes a choice: automatic, billable, not billable. The ticket's
   time list shows the activity.
+- Added: Tables `ticketsystem_notify`, `ticketsystem_digest` and `ticketsystem_cc_refusal` for notification preferences,
+  the digest and unsubscribed CC addresses (run `bin/php/install.php`).
+- Added: The notification settings page `ticketsystem/notifications` (site frame and administration), linked from the ticket list.
+- Added: Notification preferences per user and per role (`[NotificationSettings]`, `[NotificationProfile_<name>]`,
+  [doc/notifications.md](doc/notifications.md)): which ticket mails, at once or as an hourly or daily digest, and for
+  staff the assignment notice and the SLA alerts. A customer still gets replies on their own tickets, and breaches and
+  manual escalations still reach the staff they are meant for.
+- Added: The digest as a script of the cronjob part `ticketsystem` (`cronjobs/ticketsystem_digest.php`, with a lock; no
+  crontab change) and `bin/php/digest.php -s <siteaccess> [--dry-run]`; a post is queued once and marked sent after
+  delivery.
+- Added: CC copies carry a signed unsubscribe link and the `List-Unsubscribe` headers (one-click, RFC 8058); the page
+  `ticketsystem/unsubscribe/<token>` removes the address from that ticket and keeps it from being added again
+  ([doc/watchers.md](doc/watchers.md)).
 - Added: A database test base on throwaway databases.
 - Changed: The administration templates moved from `design/admin` to `design/admin4`; the classic design `admin` is no
   longer served, and the classic left menu is removed. Use admin4 or admin4l.

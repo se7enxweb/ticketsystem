@@ -206,6 +206,8 @@ class ticketsystemEscalation
             case 'leads':
             case 'group':
                 list( $ids, $addresses ) = $this->recipients( $t, $step['action'] );
+                // staff who want breaches only skip a warning; a breach or a manual escalation always arrives
+                $ids = ticketsystemNotify::filterStaff( $ids, 'sla', (int)$step['level'], $step['target'] === 'manual' );
                 $counts = $this->mailer->staff( $t, $ids, $addresses, $this->subject( $t, $step ), $this->lines( $t, $step, $now ), $this->rows( $t ) );
                 break;
             case 'raise':

@@ -116,6 +116,23 @@
         ],
         "button": []
     },
+    "ticketsystem/notifications.tpl": {
+        "submit": [
+            {
+                "name": "TicketNotifySave",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketNotifyReset",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
     "ticketsystem/parts/admin_close.tpl": {
         "submit": [],
         "button": []

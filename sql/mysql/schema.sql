@@ -242,3 +242,41 @@ CREATE TABLE ticketsystem_field_value (
   KEY ticketsystem_fvalue_field ( field_id, value_int )
 ) ENGINE=InnoDB;
 
+CREATE TABLE ticketsystem_notify (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  user_id int(11) NOT NULL DEFAULT '0',
+  post_scope varchar(16) NOT NULL DEFAULT '',
+  delivery varchar(16) NOT NULL DEFAULT '',
+  assign_notice varchar(16) NOT NULL DEFAULT '',
+  sla_alerts varchar(16) NOT NULL DEFAULT '',
+  modified int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_notify_user ( user_id )
+) ENGINE=InnoDB;
+
+CREATE TABLE ticketsystem_digest (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  user_id int(11) NOT NULL DEFAULT '0',
+  ticket_id int(11) NOT NULL DEFAULT '0',
+  kind varchar(16) NOT NULL DEFAULT '',
+  post_id int(11) NOT NULL DEFAULT '0',
+  created int(11) NOT NULL DEFAULT '0',
+  claimed int(11) NOT NULL DEFAULT '0',
+  run_key varchar(32) NOT NULL DEFAULT '',
+  attempts int(11) NOT NULL DEFAULT '0',
+  sent int(11) NOT NULL DEFAULT '0',
+  result varchar(16) NOT NULL DEFAULT '',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_digest_item ( user_id, kind, ticket_id, post_id ),
+  KEY ticketsystem_digest_due ( sent, user_id )
+) ENGINE=InnoDB;
+
+CREATE TABLE ticketsystem_cc_refusal (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  ticket_id int(11) NOT NULL DEFAULT '0',
+  email_hash varchar(64) NOT NULL DEFAULT '',
+  created int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_ccref_item ( ticket_id, email_hash )
+) ENGINE=InnoDB;
+

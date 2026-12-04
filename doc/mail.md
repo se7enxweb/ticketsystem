@@ -5,6 +5,9 @@ Every post is mailed: the opening post and every reply, staff's and the customer
 - **Who**: everyone subscribed to the ticket node (an Exponential notification subscription) who may still read the
   ticket, and the poster. The opener and everyone who posts are subscribed automatically; a user can unsubscribe in
   the kernel's notification settings. `[MailSettings] StaffRecipients[]` adds further addresses.
+  Every mail to a user (posts, the assignment notice, SLA alerts) ends with "Choose which mails you get: <site>/ticketsystem/notifications",
+  the page of the personal notification preferences ([notifications.md](notifications.md)); the copies to CC
+  addresses and the mails to `StaffRecipients[]`/`AlertRecipients[]` addresses have no such link.
 - **What**: one mail per reader (nobody sees another reader's address), `multipart/alternative`: a text part and an
   HTML part in the kernel's mail layout (`design:mail/layout.tpl`), both with the **full post**, the ticket's number,
   subject, status, category and priority, and a link to the ticket. The poster's copy says it is their own message.

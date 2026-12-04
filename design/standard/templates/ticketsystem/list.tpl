@@ -10,7 +10,7 @@
         <h1 class="ktl-h1 ts-h1">{'Support tickets'|i18n( $tsI )}</h1>
         <p class="ktl-lede ts-lede">{if $is_staff}{'Every ticket you can work on, newest activity first.'|i18n( $tsI )}{else}{'Ask us anything about your account, sites and billing. Every reply is also sent to your e-mail, so you keep your own record.'|i18n( $tsI )}{/if}</p>
     </div>
-    {if $may_create}<p class="ktl-actions ts-actions"><a class="ktl-btn is-primary ts-btn is-primary" href={'ticketsystem/new'|ezurl} id="ts-new-ticket"><span class="ts-icon ts-bi-plus-lg" aria-hidden="true"></span> {'New ticket'|i18n( $tsI )}</a></p>{/if}
+    <p class="ktl-actions ts-actions">{if $may_create}<a class="ktl-btn is-primary ts-btn is-primary" href={'ticketsystem/new'|ezurl} id="ts-new-ticket"><span class="ts-icon ts-bi-plus-lg" aria-hidden="true"></span> {'New ticket'|i18n( $tsI )}</a> {/if}<a class="ktl-btn is-ghost ts-btn is-ghost" href={'ticketsystem/notifications'|ezurl} id="ts-notify-link">{'Notification settings'|i18n( $tsI )}</a></p>
 </div>
 
 <nav class="ktl-tabs ts-tabs" aria-label="{'Filter tickets'|i18n( $tsI )|wash}">

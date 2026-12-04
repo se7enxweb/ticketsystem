@@ -150,12 +150,15 @@ class ticketsystemWatch
      * @param string[] $existing the addresses of the ticket now (lower case)
      * @param string[] $domains allowed domains (empty: any)
      * @param string[] $refused the help desk's own addresses (never CC)
+     * @param string[] $unsubscribed sha256 hashes of the lower-case addresses that unsubscribed from this ticket
      */
-    public static function checkCc( $email, array $existing, $max, array $domains, array $refused )
+    public static function checkCc( $email, array $existing, $max, array $domains, array $refused, array $unsubscribed = array() )
     {
         $email = strtolower( trim( (string)$email ) );
         if ( $email === '' || strlen( $email ) > 254 || !preg_match( '/^[^@\s<>"\',;]+@([a-z0-9-]+\.)+[a-z]{2,63}$/D', $email ) )
             return 'Please give one valid e-mail address.';
+        if ( in_array( hash( 'sha256', $email ), $unsubscribed, true ) )
+            return 'This address asked not to get copies of this ticket.';
         if ( in_array( $email, $existing, true ) )
             return 'This address gets copies already.';
         if ( count( $existing ) >= (int)$max )
@@ -210,6 +213,15 @@ class ticketsystemWatch
         return array_values( array_filter( $out ) );
     }
 
+    /** The hashes of the addresses that unsubscribed from a ticket. */
+    protected function unsubscribedHashes( ticketsystemTicket $t )
+    {
+        $out = array();
+        foreach ( ticketsystemCcRefusal::fetchBy( array( 'ticket_id' => (int)$t->attribute( 'id' ) ), null, 0, 1000 ) as $r )
+            $out[] = (string)$r->attribute( 'email_hash' );
+        return $out;
+    }
+
     public function addCc( ticketsystemTicket $t, $email )
     {
         if ( !$this->mayManageCc( $t ) )
@@ -217,7 +229,7 @@ class ticketsystemWatch
         $existing = array();
         foreach ( self::ccRows( $t ) as $c )
             $existing[] = strtolower( (string)$c->attribute( 'email' ) );
-        $why = self::checkCc( $email, $existing, $this->maxCc(), (array)$this->settings->value( 'WatchSettings', 'CCDomains', array() ), $this->refused() );
+        $why = self::checkCc( $email, $existing, $this->maxCc(), (array)$this->settings->value( 'WatchSettings', 'CCDomains', array() ), $this->refused(), $this->unsubscribedHashes( $t ) );
         if ( $why !== '' )
             return self::fail( $why );
         $c = ticketsystemCC::make( array( 'ticket_id' => (int)$t->attribute( 'id' ), 'email' => strtolower( trim( (string)$email ) ),

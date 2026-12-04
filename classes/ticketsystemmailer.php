@@ -57,6 +57,28 @@ class ticketsystemMailer
         return $b !== '' ? $b : (string)eZINI::instance()->variable( 'SiteSettings', 'SiteName' );
     }
 
+    /** The page where a user chooses which ticket mails to get. */
+    public function preferencesUrl()
+    {
+        return $this->siteUrl() . '/ticketsystem/notifications';
+    }
+
+    /**
+     * Adds the "choose which mails you get" line to the text and the footer of a mail's content.
+     *
+     * @param array $c a content array (text, footer)
+     * @param string $url the preferences page; empty leaves the content as it is
+     */
+    public static function withPreferences( array $c, $url )
+    {
+        if ( (string)$url === '' )
+            return $c;
+        $line = 'Choose which mails you get: ' . $url;
+        $c['text'] = rtrim( (string)$c['text'], "\n" ) . "\n\n" . $line . "\n";
+        $c['footer'] = rtrim( (string)$c['footer'] ) . ' ' . $line;
+        return $c;
+    }
+
     public function ticketUrl( ticketsystemTicket $t )
     {
         return $this->siteUrl() . '/ticketsystem/view/' . rawurlencode( (string)$t->attribute( 'number' ) );
@@ -85,7 +107,9 @@ class ticketsystemMailer
      *
      * @param array $d number, subject, status, category, priority, author, author_is_staff, is_opening, own_copy,
      *                 paragraphs (string[]), url, brand, created, fields (optional label/value rows of the custom
-     *                 fields, listed after the priority)
+     *                 fields, listed after the priority), prefs_url (optional, the preferences page; added to the text and
+     *                 the footer, never to a CC copy), unsubscribe_url (optional, CC copies only: the link that removes the
+     *                 CC address; replaces the hint to ask the person who added it)
      */
     public static function content( array $d )
     {
@@ -116,7 +140,12 @@ class ticketsystemMailer
         $footer = sprintf( 'You get this mail because you follow ticket %s. To answer, open the ticket: %s', $number, (string)$d['url'] );
         $reference = isset( $d['reference'] ) && !$cc ? (string)$d['reference'] : '';
         if ( $cc )
-            $footer = sprintf( 'You get this copy as a CC of ticket %s. To stop the copies, ask the person who added you, or the support team.', $number );
+        {
+            $stop = isset( $d['unsubscribe_url'] ) ? (string)$d['unsubscribe_url'] : '';
+            $footer = $stop !== ''
+                ? sprintf( 'You get this copy as a CC of ticket %s. To stop the copies of this ticket: %s', $number, $stop )
+                : sprintf( 'You get this copy as a CC of ticket %s. To stop the copies, ask the person who added you, or the support team.', $number );
+        }
         else if ( $reference !== '' )
             $footer = sprintf( 'You get this mail because you follow ticket %s. Answer this mail, or open the ticket: %s', $number, (string)$d['url'] );
         $rate = isset( $d['rate_url'] ) ? (string)$d['rate_url'] : '';
@@ -147,9 +176,10 @@ class ticketsystemMailer
             }
             $paragraphs[] = $parts;
         }
-        return array( 'subject' => $subject, 'text' => $text, 'title' => $subject, 'intro' => $intro, 'notice' => $notice,
-                      'body' => $paragraphs, 'rows' => $rows, 'fields' => $fields, 'url' => (string)$d['url'], 'footer' => $footer
-                                . ( $reference !== '' ? ' Ticket reference: ' . $reference : '' ), 'rate_url' => $rate );
+        $content = array( 'subject' => $subject, 'text' => $text, 'title' => $subject, 'intro' => $intro, 'notice' => $notice,
+                          'body' => $paragraphs, 'rows' => $rows, 'fields' => $fields, 'url' => (string)$d['url'], 'footer' => $footer
+                                    . ( $reference !== '' ? ' Ticket reference: ' . $reference : '' ), 'rate_url' => $rate );
+        return $cc || empty( $d['prefs_url'] ) ? $content : self::withPreferences( $content, (string)$d['prefs_url'] );
     }
 
     /** The HTML part: design:mail/layout.tpl when the kernel has it, else a plain page. */
@@ -187,7 +217,12 @@ class ticketsystemMailer
         {
             $out .= '<p>';
             foreach ( $parts as $part )
-                $out .= isset( $part['break'] ) ? '<br>' : $h( $part['text'] );
+                if ( isset( $part['break'] ) )
+                    $out .= '<br>';
+                else if ( isset( $part['url'] ) )
+                    $out .= '<a href="' . $h( $part['url'] ) . '">' . $h( $part['text'] ) . '</a>';
+                else
+                    $out .= $h( $part['text'] );
             $out .= '</p>';
         }
         $out .= '<table role="presentation">';
@@ -205,11 +240,12 @@ class ticketsystemMailer
      * @param int $posterId
      * @param bool $isOpening
      * @param bool $posterIsStaff
-     * @return array sent, captured, failed, skipped (counts)
+     * @return array sent, captured, failed, skipped, queued, cc (counts)
      */
     public function sendPost( ticketsystemTicket $t, eZContentObject $post, $posterId, $isOpening, $posterIsStaff )
     {
-        $result = array( 'sent' => 0, 'captured' => 0, 'failed' => 0, 'skipped' => 0 );
+        $result = array( 'sent' => 0, 'captured' => 0, 'failed' => 0, 'skipped' => 0, 'queued' => 0 );
+        $notify = $this->notify();
         $set = $this->settings->statusSet();
         $cats = $this->settings->categories();
         $prios = $this->settings->priorities();
@@ -242,6 +278,26 @@ class ticketsystemMailer
                 continue;
             }
             $seen[$address] = true;
+            if ( $r['user_id'] > 0 && ( $user = eZUser::fetch( (int)$r['user_id'] ) ) instanceof eZUser )
+            {
+                $own = (int)$r['user_id'] === (int)$posterId;
+                $pref = $notify->forUser( $user );
+                $facts = array( 'own' => $own,
+                                'required' => !$own && (int)$t->attribute( 'opener_id' ) === (int)$r['user_id'] && !( new ticketsystemAccess( $user ) )->isStaff(),
+                                'involved' => $pref['scope'] === 'involved' && $notify->involved( $t, (int)$r['user_id'] ) );
+                $decision = ticketsystemNotify::decidePost( $pref, $facts );
+                if ( $decision === 'skip' )
+                {
+                    $result['skipped']++;
+                    continue;
+                }
+                if ( $decision === 'digest' )
+                {
+                    if ( $notify->queue( (int)$r['user_id'], $t, 'post', (int)$post->attribute( 'id' ) ) )
+                        $result['queued']++;
+                    continue;
+                }
+            }
             $reference = $r['user_id'] > 0 && $this->mailInEnabled() && $this->secret() !== '' ? ticketsystemReplyToken::reference( $base['number'], (int)$r['user_id'], $this->secret() ) : '';
             $rate = '';
             if ( $posterIsStaff && $r['user_id'] > 0 && (int)$r['user_id'] !== (int)$posterId && $set->isDone( $t->attribute( 'status' ) )
@@ -250,7 +306,7 @@ class ticketsystemMailer
                 $rate = $base['url'] . '#ts-rate';
             $fields = $this->isStaffReader( $t, (int)$r['user_id'] ) ? $staffFields : $customerFields;
             $c = self::content( $base + array( 'own_copy' => (int)$r['user_id'] === (int)$posterId, 'reference' => $reference, 'rate_url' => $rate,
-                                               'fields' => $fields ) );
+                                               'fields' => $fields, 'prefs_url' => $r['user_id'] > 0 ? $this->preferencesUrl() : '' ) );
             $html = $this->html( $c );
             // reply by e-mail (doc/mail-in.md): the reader's mail carries the signed reference in its Message-ID too, which
             // every mail program names in In-Reply-To when the reader answers
@@ -300,11 +356,14 @@ class ticketsystemMailer
             }
             $seen[$address] = true;
             // a CC address is never staff: it gets the customer's fields
-            $c = self::content( $base + array( 'own_copy' => false, 'reference' => '', 'rate_url' => '', 'cc' => true, 'fields' => $customerFields ) );
+            $unsubscribe = $this->unsubscribeUrl( $ccRow );
+            $c = self::content( $base + array( 'own_copy' => false, 'reference' => '', 'rate_url' => '', 'cc' => true, 'fields' => $customerFields,
+                                               'unsubscribe_url' => $unsubscribe ) );
             $html = $this->html( $c );
+            $listHeaders = $unsubscribe !== '' ? array( 'List-Unsubscribe' => '<' . $unsubscribe . '>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click' ) : array();
             if ( $this->captured( $address ) )
             {
-                $this->capture( $address, $c, $html, $messageId, $root );
+                $this->capture( $address, $c, $html, $messageId, $root, '', $listHeaders );
                 $result['captured']++;
                 $result['cc']++;
                 continue;
@@ -323,6 +382,8 @@ class ticketsystemMailer
                 $mail->addExtraHeader( 'In-Reply-To', $root );
             }
             $mail->addExtraHeader( 'X-Ticket-Number', $base['number'] );
+            foreach ( $listHeaders as $name => $value )
+                $mail->addExtraHeader( $name, $value );
             if ( class_exists( 'expMailTemplateBody' ) )
                 expMailTemplateBody::setAlternative( $mail, $c['text'], $html );
             else
@@ -335,9 +396,22 @@ class ticketsystemMailer
             else
                 $result['failed']++;
         }
-        eZLog::write( sprintf( 'ticket %s post %d: %d sent, %d captured, %d failed, %d skipped, %d cc', $base['number'], (int)$post->attribute( 'id' ),
-                               $result['sent'], $result['captured'], $result['failed'], $result['skipped'], $result['cc'] ), 'ticketsystem.log' );
+        eZLog::write( sprintf( 'ticket %s post %d: %d sent, %d captured, %d failed, %d skipped, %d queued, %d cc', $base['number'], (int)$post->attribute( 'id' ),
+                               $result['sent'], $result['captured'], $result['failed'], $result['skipped'], $result['queued'], $result['cc'] ), 'ticketsystem.log' );
         return $result;
+    }
+
+    /** @var ticketsystemNotify|null */
+    protected $notify;
+
+    public function setNotify( ticketsystemNotify $n )
+    {
+        $this->notify = $n;
+    }
+
+    protected function notify(): ticketsystemNotify
+    {
+        return $this->notify ?: $this->notify = new ticketsystemNotify( $this->settings );
     }
 
     /**
@@ -370,10 +444,17 @@ class ticketsystemMailer
         return $out;
     }
 
-    protected function capture( $address, array $c, $html, $messageId, $root, $replyTo = '' )
+    /** The link that removes a CC address from its ticket, empty without a secret to sign it with or without a site URL. */
+    protected function unsubscribeUrl( ticketsystemCC $row )
+    {
+        return class_exists( 'ticketsystemCcUnsubscribe' ) && $this->secret() !== '' && $this->siteUrl() !== '' ? ticketsystemCcUnsubscribe::url( $row, $this->secret(), $this->siteUrl() ) : '';
+    }
+
+    /** @param array $headers extra header name => value, kept with the captured mail (key "headers") */
+    protected function capture( $address, array $c, $html, $messageId, $root, $replyTo = '', array $headers = array() )
     {
         $mail = array( 'to' => $address, 'from' => $this->sender(), 'subject' => $c['subject'], 'text' => $c['text'], 'html' => $html,
-                       'message_id' => $messageId, 'references' => $root, 'reply_to' => $replyTo );
+                       'message_id' => $messageId, 'references' => $root, 'reply_to' => $replyTo, 'headers' => $headers );
         if ( self::$capture !== null )
         {
             self::$capture[] = $mail;
@@ -389,6 +470,7 @@ class ticketsystemMailer
         $boundary = 'ts-' . bin2hex( random_bytes( 8 ) );
         $eml = "From: {$mail['from']}\nTo: $address\nSubject: {$c['subject']}\nMessage-ID: $messageId\nReferences: $root\n"
              . ( $replyTo !== '' ? "Reply-To: $replyTo\n" : '' )
+             . implode( '', array_map( static function ( $n, $v ) { return "$n: $v\n"; }, array_keys( $headers ), $headers ) )
              . "MIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=\"$boundary\"\n\n"
              . "--$boundary\nContent-Type: text/plain; charset=utf-8\n\n{$c['text']}\n--$boundary\nContent-Type: text/html; charset=utf-8\n\n$html\n--$boundary--\n";
         file_put_contents( rtrim( $dir, '/' ) . '/' . date( 'Ymd-His' ) . '-' . preg_replace( '/[^A-Za-z0-9-]/', '', $c['subject'] === '' ? 'mail' : substr( md5( $messageId . $address ), 0, 10 ) ) . '.eml', $eml );
@@ -467,16 +549,110 @@ class ticketsystemMailer
         return $u instanceof eZUser && ( new ticketsystemAccess( $u ) )->isStaff();
     }
 
+    /** Hands one mail to the kernel's transport; the headers are extra headers (name => value). */
+    protected function transport( $address, array $c, $html, $messageId, array $headers = array() )
+    {
+        $mail = new eZMail();
+        $mail->setSender( $this->sender(), (string)$this->settings->value( 'MailSettings', 'SenderName', '' ) ?: false );
+        $mail->setReceiver( $address );
+        $mail->setSubject( $c['subject'] );
+        $mail->setMessageID( $messageId );
+        foreach ( $headers as $name => $value )
+            $mail->addExtraHeader( $name, $value );
+        $mail->addExtraHeader( 'Auto-Submitted', 'auto-generated' );
+        if ( class_exists( 'expMailTemplateBody' ) )
+            expMailTemplateBody::setAlternative( $mail, $c['text'], $html );
+        else
+            $mail->setBody( $c['text'] );
+        return (bool)eZMailTransport::send( $mail );
+    }
+
+    /**
+     * The content of a digest (pure): one mail with the waiting items of several tickets.
+     *
+     * @param array $d brand, prefs_url, max_chars (0 = no cut), tickets = list of number, subject, status, url, items
+     *                 (list of kind post|assignment, author, created (string), text)
+     */
+    public static function digestContent( array $d )
+    {
+        $max = isset( $d['max_chars'] ) ? (int)$d['max_chars'] : 0;
+        $tickets = array_values( (array)$d['tickets'] );
+        $count = 0;
+        $rows = array();
+        $text = '';
+        $body = array();
+        foreach ( $tickets as $t )
+        {
+            $head = $t['number'] . '  ' . $t['subject'] . ' (' . $t['status'] . ')';
+            $text .= $head . "\n" . $t['url'] . "\n\n";
+            $rows[] = array( 'label' => (string)$t['number'], 'value' => $t['subject'] . ' (' . $t['status'] . ')' );
+            $body[] = array( array( 'url' => (string)$t['url'], 'text' => $head ) );
+            foreach ( (array)$t['items'] as $i )
+            {
+                $count++;
+                if ( $i['kind'] === 'assignment' )
+                    $line = 'Assigned to you (' . $i['created'] . ')';
+                else
+                {
+                    $post = (string)$i['text'];
+                    if ( $max > 0 && mb_strlen( $post, 'UTF-8' ) > $max )
+                        $post = mb_substr( $post, 0, $max, 'UTF-8' ) . ' (shortened, the whole post is on the ticket page)';
+                    $line = $i['author'] . ', ' . $i['created'] . ":\n" . $post;
+                }
+                $text .= '  ' . str_replace( "\n", "\n  ", $line ) . "\n\n";
+                $body[] = array( array( 'text' => $line ) );
+            }
+        }
+        $n = count( $tickets );
+        $subject = sprintf( '[%s] %d update%s on %d ticket%s', $d['brand'], $count, $count === 1 ? '' : 's', $n, $n === 1 ? '' : 's' );
+        $intro = sprintf( 'There %s %d update%s on %d ticket%s.', $count === 1 ? 'is' : 'are', $count, $count === 1 ? '' : 's', $n, $n === 1 ? '' : 's' );
+        $footer = 'Answers to this summary do not reach the tickets; answer on the ticket page. Choose which mails you get: ' . (string)$d['prefs_url'];
+        $text = $intro . "\n\n" . str_repeat( '-', 60 ) . "\n" . $text . str_repeat( '-', 60 ) . "\n\n" . $footer . "\n";
+        return array( 'subject' => $subject, 'text' => $text, 'title' => $subject, 'intro' => $intro, 'notice' => '', 'body' => $body,
+                      'rows' => $rows, 'url' => $n ? (string)$tickets[0]['url'] : '', 'footer' => $footer, 'rate_url' => '' );
+    }
+
+    /**
+     * Sends one digest to a user. Not a conversation: no reference, no reply marker, nothing mail-in could read.
+     *
+     * @param array[] $tickets as in digestContent()
+     * @return int[] sent, captured, failed (0 or 1 each)
+     */
+    public function sendDigest( eZUser $user, array $tickets )
+    {
+        $out = array( 'sent' => 0, 'captured' => 0, 'failed' => 0 );
+        $address = strtolower( trim( (string)$user->attribute( 'email' ) ) );
+        $c = self::digestContent( array( 'brand' => $this->brand(), 'prefs_url' => $this->preferencesUrl(), 'tickets' => $tickets,
+                                         'max_chars' => (int)$this->settings->value( 'NotificationSettings', 'DigestMaxChars', 1500 ) ) );
+        $host = parse_url( $this->siteUrl(), PHP_URL_HOST ) ?: 'ticketsystem.invalid';
+        $id = '<ticketsystem.digest.' . (int)$user->attribute( 'contentobject_id' ) . '.' . bin2hex( random_bytes( 4 ) ) . '@' . $host . '>';
+        $html = $this->html( $c );
+        if ( $this->captured( $address ) )
+        {
+            $this->capture( $address, $c, $html, $id, '' );
+            $out['captured'] = 1;
+        }
+        else if ( $this->transport( $address, $c, $html, $id ) )
+            $out['sent'] = 1;
+        else
+            $out['failed'] = 1;
+        return $out;
+    }
+
     /** One plain mail to users and addresses (notices and alerts to staff); captured like the posts. */
     protected function sendPlain( ticketsystemTicket $t, array $userIds, array $addresses, $subject, array $lines )
     {
         $sent = 0;
         $to = array();
+        $ofUsers = array();
         foreach ( array_unique( array_map( 'intval', $userIds ) ) as $id )
         {
             $u = eZUser::fetch( $id );
             if ( $u instanceof eZUser && $u->isEnabled() && ( new ticketsystemAccess( $u ) )->canRead( $t ) )
+            {
                 $to[] = (string)$u->attribute( 'email' );
+                $ofUsers[strtolower( trim( (string)$u->attribute( 'email' ) ) )] = true;
+            }
         }
         foreach ( $addresses as $a )
             if ( eZMail::validate( (string)$a ) )
@@ -488,8 +664,11 @@ class ticketsystemMailer
                     'footer' => 'You get this mail as support staff of this ticket.', 'rate_url' => '' );
         $host = parse_url( $this->siteUrl(), PHP_URL_HOST ) ?: 'ticketsystem.invalid';
         $id = '<ticketsystem.' . strtolower( (string)$t->attribute( 'number' ) ) . '.notice.' . bin2hex( random_bytes( 4 ) ) . '@' . $host . '>';
+        $base = $c;
         foreach ( array_unique( array_map( 'strtolower', $to ) ) as $address )
         {
+            // only a user can change the preferences; a configured address gets no link
+            $c = isset( $ofUsers[trim( $address )] ) ? self::withPreferences( $base, $this->preferencesUrl() ) : $base;
             $html = $this->html( $c );
             if ( $this->captured( $address ) )
             {
@@ -497,18 +676,7 @@ class ticketsystemMailer
                 $sent++;
                 continue;
             }
-            $mail = new eZMail();
-            $mail->setSender( $this->sender(), (string)$this->settings->value( 'MailSettings', 'SenderName', '' ) ?: false );
-            $mail->setReceiver( $address );
-            $mail->setSubject( $subject );
-            $mail->setMessageID( $id );
-            $mail->addExtraHeader( 'X-Ticket-Number', (string)$t->attribute( 'number' ) );
-            $mail->addExtraHeader( 'Auto-Submitted', 'auto-generated' );
-            if ( class_exists( 'expMailTemplateBody' ) )
-                expMailTemplateBody::setAlternative( $mail, $c['text'], $html );
-            else
-                $mail->setBody( $c['text'] );
-            if ( eZMailTransport::send( $mail ) )
+            if ( $this->transport( $address, $c, $html, $id, array( 'X-Ticket-Number' => (string)$t->attribute( 'number' ) ) ) )
                 $sent++;
         }
         eZLog::write( sprintf( 'ticket %s notice "%s": %d mail(s)', $t->attribute( 'number' ), $subject, $sent ), 'ticketsystem.log' );
@@ -519,6 +687,19 @@ class ticketsystemMailer
     public function sendNotice( ticketsystemTicket $t, $userId, $kind )
     {
         $n = (string)$t->attribute( 'number' );
+        // the assignee's preference: off sends nothing, a digest setting queues an item instead of a mail
+        if ( ( $user = eZUser::fetch( (int)$userId ) ) instanceof eZUser )
+        {
+            $notify = new ticketsystemNotify();
+            $decision = ticketsystemNotify::decideStaff( $notify->forUser( $user ), 'assignment' );
+            if ( $decision === 'skip' )
+                return 0;
+            if ( $decision === 'digest' )
+            {
+                $notify->queue( (int)$userId, $t, 'assignment', 0 );
+                return 0;
+            }
+        }
         return $this->sendPlain( $t, array( (int)$userId ), array(), sprintf( '[%s] Assigned to you: %s', $n, (string)$t->attribute( 'subject' ) ),
                                  array( sprintf( 'Ticket %s was assigned to you.', $n ) ) );
     }

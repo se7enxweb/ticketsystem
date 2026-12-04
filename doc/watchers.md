@@ -28,6 +28,17 @@ addresses (decision 16: customer and staff watchers / CC). Card **Followers and 
 - **Account rules**: at most `MaxCC` addresses per ticket (5; 0 switches CC off), optionally only addresses of
   `CCDomains[]` (and their subdomains); never the help desk's own sender, its `ReplyTo`, the domain of the mail-in
   `ReplyAddress`, or an address of `RefusedCC[]`. One valid address at a time (no lists, no header characters).
+- **Unsubscribe**: every copy carries, in its footer and in the `List-Unsubscribe` / `List-Unsubscribe-Post:
+  List-Unsubscribe=One-Click` headers, a link `ticketsystem/unsubscribe/<token>`. The token is signed for the CC entry
+  and its address, does not expire and survives a merge (the entry moves with the ticket). The page shows the ticket
+  number and asks to confirm; a mail program's one-click request has the same effect without the page. No mail is
+  sent, and the page shows neither subject, posts nor address. A link whose CC entry is gone answers "This link does
+  not stop any copies" (the same for an unknown entry number); it never removes a newer entry of the same address.
+  A merge keeps the source ticket's entry when the address is CC on both tickets, so the link stays valid, and drops
+  an address that unsubscribed from the ticket that stays.
+- **Refusal by hash**: the help desk keeps only the sha256 hash of the lower-case address of an unsubscribed CC
+  address, per ticket, and refuses to add it to that ticket again ("This address asked not to get copies of this
+  ticket."). Other tickets are not affected. A merge moves these rows to the ticket that stays.
 - The history records that an address was added or removed, never the address. The captured test mails
   (`[MailSettings] CaptureDomains`) apply to CC addresses too.
 

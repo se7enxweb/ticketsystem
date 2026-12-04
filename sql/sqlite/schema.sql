@@ -256,3 +256,42 @@ CREATE  INDEX ticketsystem_field_value__ticketsystem_fvalue_field ON ticketsyste
 
 CREATE  UNIQUE INDEX ticketsystem_field_value__ticketsystem_fvalue_unique ON ticketsystem_field_value  ( ticket_id, field_id );
 
+CREATE TABLE ticketsystem_notify (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER(11) NOT NULL DEFAULT '0',
+  post_scope varchar(16) NOT NULL DEFAULT '',
+  delivery varchar(16) NOT NULL DEFAULT '',
+  assign_notice varchar(16) NOT NULL DEFAULT '',
+  sla_alerts varchar(16) NOT NULL DEFAULT '',
+  modified INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  UNIQUE INDEX ticketsystem_notify_user ON ticketsystem_notify  ( user_id );
+
+CREATE TABLE ticketsystem_digest (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER(11) NOT NULL DEFAULT '0',
+  ticket_id INTEGER(11) NOT NULL DEFAULT '0',
+  kind varchar(16) NOT NULL DEFAULT '',
+  post_id INTEGER(11) NOT NULL DEFAULT '0',
+  created INTEGER(11) NOT NULL DEFAULT '0',
+  claimed INTEGER(11) NOT NULL DEFAULT '0',
+  run_key varchar(32) NOT NULL DEFAULT '',
+  attempts INTEGER(11) NOT NULL DEFAULT '0',
+  sent INTEGER(11) NOT NULL DEFAULT '0',
+  result varchar(16) NOT NULL DEFAULT ''
+);
+
+CREATE  INDEX ticketsystem_digest_due ON ticketsystem_digest  ( sent, user_id );
+
+CREATE  UNIQUE INDEX ticketsystem_digest_item ON ticketsystem_digest  ( user_id, kind, ticket_id, post_id );
+
+CREATE TABLE ticketsystem_cc_refusal (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id INTEGER(11) NOT NULL DEFAULT '0',
+  email_hash varchar(64) NOT NULL DEFAULT '',
+  created INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  UNIQUE INDEX ticketsystem_cc_refusal__ticketsystem_ccref_item ON ticketsystem_cc_refusal  ( ticket_id, email_hash );
+

@@ -163,19 +163,57 @@ class ticketsystemMerge extends ticketsystemService
         }
         foreach ( array( 'ticketsystemAttachment', 'ticketsystemNote', 'ticketsystemPostIndex', 'ticketsystemTimeEntry' ) as $class )
             self::moveRows( $class, $sid, $tid );
-        $have = array();
-        foreach ( ticketsystemWatch::ccRows( $target ) as $c )
-            $have[strtolower( (string)$c->attribute( 'email' ) )] = true;
-        foreach ( ticketsystemWatch::ccRows( $source ) as $c )
+        // a waiting digest item is unique per user, kind, ticket and post: keep one
+        $items = array();
+        foreach ( ticketsystemDigest::fetchBy( array( 'ticket_id' => $tid ), null, 0, 10000 ) as $d )
+            $items[$d->attribute( 'user_id' ) . '|' . $d->attribute( 'kind' ) . '|' . $d->attribute( 'post_id' )] = true;
+        foreach ( ticketsystemDigest::fetchBy( array( 'ticket_id' => $sid ), null, 0, 10000 ) as $d )
         {
-            if ( isset( $have[strtolower( (string)$c->attribute( 'email' ) )] ) )
-                $c->remove();
+            if ( isset( $items[$d->attribute( 'user_id' ) . '|' . $d->attribute( 'kind' ) . '|' . $d->attribute( 'post_id' )] ) )
+                $d->remove();
             else
             {
-                $c->setAttribute( 'ticket_id', $tid );
-                $c->store();
+                $d->setAttribute( 'ticket_id', $tid );
+                $d->store();
             }
         }
+        // a refusal is unique per ticket and address: keep one
+        $refused = array();
+        foreach ( ticketsystemCcRefusal::fetchBy( array( 'ticket_id' => $tid ), null, 0, 10000 ) as $r )
+            $refused[(string)$r->attribute( 'email_hash' )] = true;
+        foreach ( ticketsystemCcRefusal::fetchBy( array( 'ticket_id' => $sid ), null, 0, 10000 ) as $r )
+        {
+            if ( isset( $refused[(string)$r->attribute( 'email_hash' )] ) )
+                $r->remove();
+            else
+            {
+                $r->setAttribute( 'ticket_id', $tid );
+                $r->store();
+                $refused[(string)$r->attribute( 'email_hash' )] = true;
+            }
+        }
+        // an address that unsubscribed is not added again; an address on both tickets keeps the source's row, so the
+        // link of the copies sent so far from the source stays valid; the link of an earlier copy from the target
+        // names the removed row and shows the "gone" page (no id mapping is kept)
+        $targetRows = array();
+        foreach ( ticketsystemWatch::ccRows( $target ) as $c )
+            $targetRows[strtolower( (string)$c->attribute( 'email' ) )] = $c;
+        foreach ( ticketsystemWatch::ccRows( $source ) as $c )
+        {
+            $email = strtolower( trim( (string)$c->attribute( 'email' ) ) );
+            if ( isset( $refused[hash( 'sha256', $email )] ) )
+            {
+                $c->remove();
+                continue;
+            }
+            if ( isset( $targetRows[$email] ) )
+                $targetRows[$email]->remove();
+            $c->setAttribute( 'ticket_id', $tid );
+            $c->store();
+        }
+        foreach ( $targetRows as $email => $c )
+            if ( isset( $refused[hash( 'sha256', $email )] ) )
+                $c->remove();
         // the ticket that stays takes the values it lacks
         ( new ticketsystemFields( $this->access, $this->settings ) )->copyMissing( $source, $target, $me );
         $now = time();

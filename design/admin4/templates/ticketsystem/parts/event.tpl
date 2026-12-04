@@ -21,7 +21,7 @@
 {case match='watch'}{'added a follower'|i18n( 'extension/ticketsystem' )}{if $event.new} ({$event.new|wash}){/if}{/case}
 {case match='unwatch'}{'removed a follower'|i18n( 'extension/ticketsystem' )}{if $event.old} ({$event.old|wash}){/if}{/case}
 {case match='cc'}{'added a CC address'|i18n( 'extension/ticketsystem' )}{/case}
-{case match='uncc'}{'removed a CC address'|i18n( 'extension/ticketsystem' )}{/case}
+{case match='uncc'}{if $event.new|eq( 'self' )}{'a CC address unsubscribed'|i18n( 'extension/ticketsystem' )}{else}{'removed a CC address'|i18n( 'extension/ticketsystem' )}{/if}{/case}
 {case match='time'}{'recorded time'|i18n( 'extension/ticketsystem' )}: {$event.new|wash}{/case}
 {case match='untime'}{'removed a time entry'|i18n( 'extension/ticketsystem' )} ({$event.old|wash} min){/case}
 {case match='onbehalf'}{'opened it for the customer'|i18n( 'extension/ticketsystem' )} ({$event.new|wash}){/case}

@@ -5,6 +5,8 @@
 {include uri='design:ticketsystem/parts/admin_open.tpl' title='Tickets'|i18n( $tsI )
          sub=cond( $desk, 'Every ticket you can work on: the queue, assignments, SLA and replies.'|i18n( $tsI ), 'Your tickets and those of your account.'|i18n( $tsI ) )}
 
+<p class="a4-actions"><a class="a4-btn a4-btn-small a4-btn-ghost" id="ts-a4-notify-link" href={'ticketsystem/notifications'|ezurl}><span class="a4-icon a4-bi-bell" aria-hidden="true"></span>{'Notification settings'|i18n( $tsI )}</a></p>
+
 {if $desk}
 <ul class="a4-figures" id="ts-a4-figures" aria-label="{'Tickets per status'|i18n( $tsI )|wash}">
     <li class="a4-figure is-info{if is_set( $filter.status )|not} is-current{/if}"><a href={$figures.urls.active|ezurl}{if is_set( $filter.status )|not} aria-current="page"{/if}><strong>{$figures.active}</strong> <span>{'not resolved'|i18n( $tsI )}</span></a></li>

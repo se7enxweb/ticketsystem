@@ -13,6 +13,11 @@
 | `fields` | none | creating, changing, retiring and deleting custom field definitions on `ticketsystem/fields`; looking at them needs `manage` ([custom-fields.md](custom-fields.md)) |
 | `use`, `deligate` | none | the functions of ticketsystem 1.x, kept for existing roles (`use`: `ticketsystem/tickets`) |
 
+Every POST of the module checks the session's form token, with one exception: the one-click unsubscribe request of a
+CC copy (`ticketsystem/unsubscribe/<token>`, body or form exactly `List-Unsubscribe=One-Click`, RFC 8058). A mail program sends
+it without a session; the signed token is the authority, and the only effect is removing that one address from that
+ticket. The confirm button on the page uses the form token.
+
 A policy without a limitation means All. **Own** reaches the tickets the user opened; **Account** also every ticket
 of the user's account; **All** every ticket.
 
@@ -68,4 +73,5 @@ A role whose policies differ is completed (missing policies added); nothing else
   no note and no post text, and every cell is defused against formula injection ([reports.md](reports.md)).
 - **Canned replies** (`ticketsystem/canned`, function `canned`): using them needs `manage`; keeping them needs
   `canned` with the scope of the canned reply's owner ([canned-replies.md](canned-replies.md)).
+- **Notification settings** (`ticketsystem/notifications`): no policy function of its own; everyone with `read` sets their own mails ([notifications.md](notifications.md)).
 - **Fetch functions** (`search`, `report`, `canned_replies`) answer for the signed-in user with the same rules.

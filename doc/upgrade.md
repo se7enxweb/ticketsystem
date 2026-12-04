@@ -20,3 +20,5 @@
 - Run `bin/php/install.php -s <admin siteaccess> --dry-run`, then without `--dry-run`: it adds the column `activity`
   and its index to `ticketsystem_time`. Entries recorded before have no activity.
 - Activities are off until `[TimeSettings] Activities[]` lists some ([time-tracking.md](time-tracking.md)).
+- Notification preferences: run `bin/php/install.php`: it adds three tables (`ticketsystem_notify`, `ticketsystem_digest`,
+  `ticketsystem_cc_refusal`).

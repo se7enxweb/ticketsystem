@@ -54,6 +54,11 @@ $ViewList['canned'] = array(
     'default_navigation_part' => 'ezticketsystemnavigationpart',
     'params' => array(),
     'unordered_params' => array( 'edit' => 'edit' ) );
+// the mail preferences of the signed-in user (policy read)
+$ViewList['notifications'] = array(
+    'script' => 'notifications.php',
+    'default_navigation_part' => 'ezticketsystemnavigationpart',
+    'params' => array() );
 // the custom fields of tickets: list and form for those with ticketsystem/manage, changes need ticketsystem/fields
 $ViewList['fields'] = array(
     'script' => 'fields.php',
@@ -87,6 +92,10 @@ $ViewList['rate'] = array(
     'script' => 'rate.php',
     'default_navigation_part' => 'ezmynavigationpart',
     'params' => array( 'Token', 'Score' ) );
+$ViewList['unsubscribe'] = array(
+    'script' => 'unsubscribe.php',
+    'default_navigation_part' => 'ezmynavigationpart',
+    'params' => array( 'Token' ) );
 // staff (manage): the WHMCS import (doc/import-whmcs.md) and the reply-by-e-mail log (doc/mail-in.md)
 $ViewList['import'] = array(
     'script' => 'import.php',

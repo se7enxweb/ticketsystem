@@ -74,8 +74,8 @@ class ticketsystemExtrasTest extends TestCase
 
     public function testCheckCc()
     {
-        $ok = function ( $email, array $existing = array(), $max = 5, array $domains = array(), array $refused = array() ) {
-            return ticketsystemWatch::checkCc( $email, $existing, $max, $domains, $refused );
+        $ok = function ( $email, array $existing = array(), $max = 5, array $domains = array(), array $refused = array(), array $unsubscribed = array() ) {
+            return ticketsystemWatch::checkCc( $email, $existing, $max, $domains, $refused, $unsubscribed );
         };
         $this->assertSame( '', $ok( 'Boss@Example.COM' ) );
         $this->assertNotSame( '', $ok( 'not an address' ) );
@@ -88,6 +88,9 @@ class ticketsystemExtrasTest extends TestCase
         $this->assertNotSame( '', $ok( 'it@evilacme.test', array(), 5, array( 'acme.test' ) ), 'a domain, not a suffix of a name' );
         $this->assertNotSame( '', $ok( 'support@se7enx.com', array(), 5, array(), array( 'support@se7enx.com' ) ), 'the help desk itself' );
         $this->assertNotSame( '', $ok( 'help+abc@team.se7enx.com', array(), 5, array(), array( '@team.se7enx.com' ) ), 'its reply domain' );
+        $this->assertSame( 'This address asked not to get copies of this ticket.', $ok( 'Gone@example.com', array(), 5, array(), array(), array( hash( 'sha256', 'gone@example.com' ) ) ) );
+        $this->assertSame( '', $ok( 'other@example.com', array(), 5, array(), array(), array( hash( 'sha256', 'gone@example.com' ) ) ) );
+        $this->assertSame( 'Please give one valid e-mail address.', $ok( 'a@b', array(), 5, array(), array(), array( hash( 'sha256', 'a@b' ) ) ), 'format first' );
     }
 
     public function testMergeable()

@@ -60,6 +60,13 @@ All in `settings/ticketsystem.ini`, each with a comment there. Override them in
 | | ScanCommand, RequireScan | empty, disabled | the virus scanner (`%file`; exit 0 = clean); refuse every file without one |
 | | ScanCommand exit codes | | 0 clean, 1 virus found, anything else scanner error; ClamAV set-up in [attachments.md](attachments.md) |
 | WatchSettings | MaxCC, CCDomains[], RefusedCC[] | 5, none, none | CC addresses ([watchers.md](watchers.md)) |
+| NotificationSettings | Preferences | enabled | disabled: every user gets the built-in default ([notifications.md](notifications.md)) |
+| | RoleProfiles[] | none | `<role name>=<profile>`: the first listed role a user has decides the default profile |
+| | StaffProfile, CustomerProfile | staff, customer | the profile of staff and of everybody else without a listed role |
+| | DigestHour, DigestTimezone | 7, empty | hour (0-23) and time zone of the daily digest (empty: PHP's default) |
+| | DigestMaxChars, DigestMaxItems | 1500, 200 | characters of one post in a digest; items in one digest (the rest go with the next run) |
+| | DigestAttempts, DigestClaimTimeout, DigestKeepDays | 3, 3600, 14 | tries of a refused digest; seconds before an unfinished run is taken again; days sent and dropped items are kept |
+| NotificationProfile_<name> | Scope, Delivery, Assignment, SLA | all, immediate, enabled, all | one profile: ticket mails (all, involved, none), delivery (immediate, hourly, daily), assignment notices (enabled, disabled), SLA alerts (all, breaches); shipped: `staff` and `customer` |
 | TimeSettings | Enabled, Increment, MaxMinutes | enabled, 1, 1440 | time tracking ([time-tracking.md](time-tracking.md)) |
 | | DefaultBillable, KatalystEntitlements, CoveredLevels[] | uncovered, enabled, none | billable unless an SLA or warranty covers the account |
 | | Activities[], InactiveActivities[], DefaultActivity, QueueActivities[], ActivityBillable[] | none, none, empty, none, none | activities of time entries, their default per queue and billable mode ([time-tracking.md](time-tracking.md)) |

@@ -374,3 +374,69 @@ CREATE INDEX ticketsystem_fvalue_field ON ticketsystem_field_value USING btree (
 
 ALTER TABLE ONLY ticketsystem_field_value ADD CONSTRAINT ticketsystem_field_value_pkey PRIMARY KEY ( id );
 
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_notify_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_notify (
+  id integer DEFAULT nextval('ticketsystem_notify_id_seq'::text) NOT NULL,
+  user_id integer DEFAULT 0 NOT NULL,
+  post_scope character varying(16) DEFAULT ''::character varying NOT NULL,
+  delivery character varying(16) DEFAULT ''::character varying NOT NULL,
+  assign_notice character varying(16) DEFAULT ''::character varying NOT NULL,
+  sla_alerts character varying(16) DEFAULT ''::character varying NOT NULL,
+  modified integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_notify_user ON ticketsystem_notify USING btree ( user_id );
+
+ALTER TABLE ONLY ticketsystem_notify ADD CONSTRAINT ticketsystem_notify_pkey PRIMARY KEY ( id );
+
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_digest_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_digest (
+  id integer DEFAULT nextval('ticketsystem_digest_id_seq'::text) NOT NULL,
+  user_id integer DEFAULT 0 NOT NULL,
+  ticket_id integer DEFAULT 0 NOT NULL,
+  kind character varying(16) DEFAULT ''::character varying NOT NULL,
+  post_id integer DEFAULT 0 NOT NULL,
+  created integer DEFAULT 0 NOT NULL,
+  claimed integer DEFAULT 0 NOT NULL,
+  run_key character varying(32) DEFAULT ''::character varying NOT NULL,
+  attempts integer DEFAULT 0 NOT NULL,
+  sent integer DEFAULT 0 NOT NULL,
+  result character varying(16) DEFAULT ''::character varying NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_digest_item ON ticketsystem_digest USING btree ( user_id, kind, ticket_id, post_id );
+
+CREATE INDEX ticketsystem_digest_due ON ticketsystem_digest USING btree ( sent, user_id );
+
+ALTER TABLE ONLY ticketsystem_digest ADD CONSTRAINT ticketsystem_digest_pkey PRIMARY KEY ( id );
+
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_cc_refusal_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_cc_refusal (
+  id integer DEFAULT nextval('ticketsystem_cc_refusal_id_seq'::text) NOT NULL,
+  ticket_id integer DEFAULT 0 NOT NULL,
+  email_hash character varying(64) DEFAULT ''::character varying NOT NULL,
+  created integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_ccref_item ON ticketsystem_cc_refusal USING btree ( ticket_id, email_hash );
+
+ALTER TABLE ONLY ticketsystem_cc_refusal ADD CONSTRAINT ticketsystem_cc_refusal_pkey PRIMARY KEY ( id );
+
