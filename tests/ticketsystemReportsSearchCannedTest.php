@@ -278,4 +278,18 @@ class ticketsystemReportsSearchCannedTest extends TestCase
         $this->assertSame( array( 'open' => 0, 'replies' => 2, 'tickets' => 1 ), $w[8] );
         $this->assertSame( 1, $w[0]['open'] );
     }
+
+    public function testControlCharactersDoNotHideAFormula()
+    {
+        $this->assertSame( "'=HYPERLINK(1)\r\n", ticketsystemReport::csvLine( array( "\x01=HYPERLINK(1)" ) ) );
+        $this->assertSame( "'+1\r\n", ticketsystemReport::csvLine( array( "\x1F+1" ) ) );
+        $this->assertSame( "-5\r\n", ticketsystemReport::csvLine( array( -5 ) ) );
+    }
+
+    public function testInvalidUtf8StillGetsTheApostrophe()
+    {
+        $this->assertSame( "'=x\xFF", ticketsystemReport::csvSafe( "=x\xFF" ) );
+        $this->assertSame( "'  @x\xFF", ticketsystemReport::csvSafe( "  @x\xFF" ) );
+        $this->assertSame( "fine\xFF", ticketsystemReport::csvSafe( "fine\xFF" ) );
+    }
 }

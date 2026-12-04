@@ -587,6 +587,37 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "ticketsystem_query",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "owner_id": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_query_owner"
+                    }
+                },
+                {
+                    "keys": {
+                        "visibility": 1,
+                        "group_id": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_query_vis"
+                    }
+                }
+            ]
         }
     ]
 }

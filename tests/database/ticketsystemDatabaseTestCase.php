@@ -155,6 +155,13 @@ abstract class ticketsystemDatabaseTestCase extends ezpDatabaseTestCase
         return $field;
     }
 
+    /** Stores a custom field value as the administrator; fails the test when it is refused. */
+    protected function fieldValue( ticketsystemTicket $t, ticketsystemField $field, $value ): void
+    {
+        $r = ticketsystemFieldValue::set( (int)$t->attribute( 'id' ), (int)$field->attribute( 'id' ), $value, $this->admin() );
+        $this->assertTrue( !empty( $r['ok'] ), 'the value was not stored: ' . ( isset( $r['message'] ) ? $r['message'] : '' ) );
+    }
+
     /** Sets a ticketsystem.ini value for this test; the first old value is restored in tearDown(). */
     protected function setIni( string $block, string $name, $value ): void
     {

@@ -26,7 +26,7 @@ class ticketsystemSchema
                           'ticketsystem_attachment', 'ticketsystem_post', 'ticketsystem_mailin', 'ticketsystem_import',
                           'ticketsystem_escalation', 'ticketsystem_cc', 'ticketsystem_time', 'ticketsystem_field',
                           'ticketsystem_field_value', 'ticketsystem_notify', 'ticketsystem_digest', 'ticketsystem_cc_refusal',
-                          'ticketsystem_transition', 'ticketsystem_field_rule' );
+                          'ticketsystem_transition', 'ticketsystem_field_rule', 'ticketsystem_query' );
 
     /** @return array generic schema (without _info) */
     public static function definition()
@@ -212,6 +212,13 @@ class ticketsystemSchema
                     'field_mode' => $varchar( 16 ), 'modified' => $int, 'modified_by' => $int ),
                 array( 'ticketsystem_frule_rule' => array( 'type' => 'unique', 'fields' => array( 'role_id', 'queue', 'status', 'field_key' ) ),
                        'ticketsystem_frule_queue' => $index( 'queue' ) ) ),
+            // saved ticket views: the filter lives in one JSON column that SQL never searches
+            'ticketsystem_query' => $table( 'ticketsystem_query', array(
+                    'owner_id' => $int, 'name' => $varchar( 100 ),
+                    'visibility' => array( 'length' => 16, 'type' => 'varchar', 'not_null' => '1', 'default' => 'private' ),
+                    'group_id' => $int, 'in_menu' => $int, 'definition' => $text, 'created' => $int, 'modified' => $int,
+                    'modified_by' => $int ),
+                array( 'ticketsystem_query_owner' => $index( 'owner_id' ), 'ticketsystem_query_vis' => $index( 'visibility', 'group_id' ) ) ),
         );
     }
 

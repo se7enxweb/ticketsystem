@@ -109,3 +109,9 @@ $FunctionList['csat_latest'] = array( 'name' => 'csat_latest', 'operation_types'
 $FunctionList['customer_summary'] = array( 'name' => 'customer_summary', 'operation_types' => array( 'read' ), 'call_method' => $tsCall( 'customerSummary' ),
                                            'parameter_type' => 'standard',
                                            'parameters' => array( $tsParam( 'limit', 'integer', false, 5 ), $tsParam( 'subscription_id', 'integer', false, 0 ) ) );
+
+// The saved views the signed-in user sees (doc/saved-queries.md); with menu true only those marked for the menu, at
+// most [SavedQuerySettings] MaxInMenu. An empty list when the feature is off or the user may neither keep nor see views.
+//   fetch( 'ticketsystem', 'saved_queries', hash( 'menu', false() ) )
+$FunctionList['saved_queries'] = array( 'name' => 'saved_queries', 'operation_types' => array( 'read' ), 'call_method' => $tsCall( 'savedQueries' ),
+                                        'parameter_type' => 'standard', 'parameters' => array( $tsParam( 'menu', 'boolean', false, false ) ) );

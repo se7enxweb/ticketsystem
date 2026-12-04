@@ -307,3 +307,19 @@ CREATE TABLE ticketsystem_field_rule (
   KEY ticketsystem_frule_queue ( queue )
 ) ENGINE=InnoDB;
 
+CREATE TABLE ticketsystem_query (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  owner_id int(11) NOT NULL DEFAULT '0',
+  name varchar(100) NOT NULL DEFAULT '',
+  visibility varchar(16) NOT NULL DEFAULT 'private',
+  group_id int(11) NOT NULL DEFAULT '0',
+  in_menu int(11) NOT NULL DEFAULT '0',
+  definition longtext DEFAULT NULL,
+  created int(11) NOT NULL DEFAULT '0',
+  modified int(11) NOT NULL DEFAULT '0',
+  modified_by int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  KEY ticketsystem_query_owner ( owner_id ),
+  KEY ticketsystem_query_vis ( visibility, group_id )
+) ENGINE=InnoDB;
+

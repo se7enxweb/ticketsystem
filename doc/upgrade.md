@@ -26,3 +26,4 @@
   tables `ticketsystem_transition` and `ticketsystem_field_rule`. They start empty, and empty tables change nothing, so
   the order of updating and installing does not matter. A deploy of a host installation does not ship the package, so the run is
   part of updating the package.
+- Saved views: run `bin/php/install.php -s <admin siteaccess>` (with `--dry-run` first): it adds the table `ticketsystem_query` and the policy function `ticketsystem/query`, which the installer grants to the role Ticket Support; grant it to other staff roles ([permissions.md](permissions.md), [saved-queries.md](saved-queries.md)). With `--skip-roles` the installer grants nothing: grant `ticketsystem/query` by hand. Without the policy a role sees no views.

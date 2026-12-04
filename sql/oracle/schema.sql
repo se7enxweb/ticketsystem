@@ -594,3 +594,35 @@ CREATE INDEX ticketsystem_frule_queue ON ticketsystem_field_rule ( queue );
 
 CREATE UNIQUE INDEX ticketsystem_frule_rule ON ticketsystem_field_rule ( role_id, queue, status, field_key );
 
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_query';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_query (
+  id INTEGER NOT NULL,
+  owner_id INTEGER DEFAULT 0 NOT NULL,
+  name VARCHAR2(100),
+  visibility VARCHAR2(16) DEFAULT 'private',
+  group_id INTEGER DEFAULT 0 NOT NULL,
+  in_menu INTEGER DEFAULT 0 NOT NULL,
+  definition CLOB,
+  created INTEGER DEFAULT 0 NOT NULL,
+  modified INTEGER DEFAULT 0 NOT NULL,
+  modified_by INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_query_id_tr
+BEFORE INSERT ON ticketsystem_query FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_query.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE INDEX ticketsystem_query_owner ON ticketsystem_query ( owner_id );
+
+CREATE INDEX ticketsystem_query_vis ON ticketsystem_query ( visibility, group_id );
+

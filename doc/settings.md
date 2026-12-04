@@ -89,3 +89,19 @@ All in `settings/ticketsystem.ini`, each with a comment there. Override them in
 | | ExportFile | var/ticketsystem/whmcs-tickets.json | the WHMCS export the staff page reads |
 | | ClientResolver, StaffUserID | katalyst, 0 | WHMCS client id to user; the user of staff posts (0 = 14) |
 | | StaffUserMap[], StatusMap[], DepartmentMap[] | none | WHMCS admin id to user; WHMCS status to status (default Closed); department id to category |
+
+## Saved views
+
+The block `[SavedQuerySettings]` ([saved-queries.md](saved-queries.md)):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Enabled` | enabled | saved views on the desk, in the left menu and on `ticketsystem/queries` |
+| `MaxPerUser` | 50 | views one user may keep |
+| `MaxInMenu` | 10 | views listed in the left menu |
+| `PageSizes[]` | 10, 25, 50, 100 | page sizes a view may use |
+| `DefaultPageSize` | 25 | page size of a new view; the first of `PageSizes[]` when it is not one of them |
+| `DefaultColumns[]` | number, subject, account, status, priority, queue, assignee, sla, posts, last_post | columns of a new view for staff |
+| `CustomerColumns[]` | number, subject, status, queue, posts, updated | columns of a new view for a customer |
+| `MaxCandidates` | 20000 | tickets of the reader's scope that words and custom field filters are matched among, newest first |
+| `MaxMatches` | 2000 | tickets one words or field filter may match in a table when the scope is not narrowed first |

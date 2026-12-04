@@ -115,8 +115,52 @@ rules again. The page works without JavaScript. The templates are `design/admin4
 | `ticketsystem/reports` | `report` | the figures of a period and queue, `(format)/csv` the export ([reports.md](reports.md)) |
 | `ticketsystem/canned` | `canned` | the canned replies and macros: list, `(edit)/new`, `(edit)/<id>` ([canned-replies.md](canned-replies.md)) |
 | `ticketsystem/notifications` | `read` | the signed-in user's mail preferences; buttons `TicketNotifySave` (`TicketNotifyScope`, `TicketNotifyDelivery`, for staff `TicketNotifyAssignment`, `TicketNotifySla`) and `TicketNotifyReset`; 404 with `[NotificationSettings] Preferences=disabled` ([notifications.md](notifications.md)) |
+| `ticketsystem/queries` | `query` | the saved views the user sees: list, `(edit)/new` (filled from the desk's view parameters `status`, `q`, `priority`, `category`, `reply`, `assignee`, `sla`, `sort`, `order`; a GET stores nothing), `(edit)/<id>`; see [Saved views](#saved-views); 404 with `[SavedQuerySettings] Enabled=disabled` and for a view the user may not change ([saved-queries.md](saved-queries.md#keeping-views)) |
 | `ticketsystem/fields` | `manage` to look, `fields` to change | the custom fields: list (with `(queue)/<category>`), `(edit)/new`, `(edit)/<id>` ([custom-fields.md](custom-fields.md)) |
 
 Each has a plain template in `design/standard/templates/ticketsystem/` and one for the administration in
 `design/admin4/templates/ticketsystem/`. Every filter form posts with the form token and is redirected to view
 parameters; none of the views reads GET parameters.
+
+## Saved views
+
+A saved view is a stored ticket list ([saved-queries.md](saved-queries.md)). Three places show it.
+
+**`ticketsystem/list/(query)/<id>`** opens a view the user sees, within the user's own scope. Staff get the desk with
+the view's columns, customers their list with the view as a tab. A view the user does not see answers "not found";
+with `[SavedQuerySettings] Enabled=disabled` the parameter is ignored. More view parameters apply to this request only
+and change nothing in the stored view:
+
+| View parameter | Meaning |
+|---|---|
+| `(sort)/<key>`, `(order)/asc\|desc` | the sort of this request, instead of the view's |
+| `(offset)/<n>` | the page, as a number of tickets to skip |
+| `(format)/csv` | the view as a CSV file ([reports.md](reports.md#export-of-a-saved-view)); needs staff and the `report` function, else access denied |
+
+The head of an opened view has the name, the link "Change the view" (only where the user may change it) and, for
+readers who may export, the link "Export CSV" (`(format)/csv`); only the admin4 desk shows that link (the plain
+template has none), but the parameter works wherever the user has the right. Parts of the view that no longer fit are listed in a
+notice, and a notice says when more tickets match than are shown. The desk's filter bar is replaced by the view; a
+filtered desk list has the link "Save as view", which opens `ticketsystem/queries/(edit)/new` filled from the desk's
+view parameters.
+
+**`ticketsystem/queries`** lists the views with their owner and sharing, and holds the form. The form posts with the
+form token and is answered by a redirect with a message. Buttons:
+
+| Button | Fields it sends |
+|---|---|
+| `QuerySave` | `QueryID` (0 for a new view), `QueryName`, `QueryVisibility` (`private`, `group`, `staff`), `QueryGroup`, `QueryInMenu`, `QueryFilter[<filter>]`, `QueryField[<identifier>]` (or `[<identifier>][from]` and `[<identifier>][to]` for a range), `QueryColumns[]`, `QuerySort`, `QueryOrder`, `QueryLimit` |
+| `QueryDelete` | `QueryID` |
+
+The owner is never posted: it is the signed-in user, or stays as stored.
+
+**The left menu** (admin4) lists the views marked for the menu under "Saved views", with a link "All saved views" to
+`ticketsystem/queries`. A template can read the same lists:
+
+```
+{def $views = fetch( 'ticketsystem', 'saved_queries', hash( 'menu', true() ) )}
+```
+
+`menu` false (the default) gives every view the user sees, true only those marked for the menu (at most `MaxInMenu`).
+Each row has `id`, `name`, `owner_id`, `owner`, `visibility`, `group_id`, `in_menu`, `url` and `may_edit`. The result
+is an empty list unless the feature is on and the user is signed in with the `query` function or is staff.

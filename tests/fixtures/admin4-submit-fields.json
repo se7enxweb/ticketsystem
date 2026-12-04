@@ -157,6 +157,10 @@
         "submit": [],
         "button": []
     },
+    "ticketsystem/parts/query_table.tpl": {
+        "submit": [],
+        "button": []
+    },
     "ticketsystem/parts/sla_state.tpl": {
         "submit": [],
         "button": []
@@ -171,6 +175,23 @@
     },
     "ticketsystem/parts/time_fields.tpl": {
         "submit": [],
+        "button": []
+    },
+    "ticketsystem/queries.tpl": {
+        "submit": [
+            {
+                "name": "QuerySave",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "QueryDelete",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
         "button": []
     },
     "ticketsystem/reports.tpl": {

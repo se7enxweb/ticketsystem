@@ -80,3 +80,7 @@ MaxTextMatches=2000
 [LimitSettings]
 SearchLimit=50
 ```
+
+Saved views ([saved-queries.md](saved-queries.md)) go the other way round for words: they match them within the
+reader's scope first, so a narrow scope finds its tickets even for a very common word. The search above limits the text
+matches before the scope (`MaxTextMatches`).

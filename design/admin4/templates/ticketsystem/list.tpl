@@ -1,5 +1,8 @@
 {* ticketsystem/list in the administration (design admin4, doc/views.md "The staff desk"). Staff ($desk): the status
    figures, the filter bar (view parameters), the sortable and paged table. Others: their tickets with three tabs.
+   Saved views (doc/saved-queries.md): $views (id, name, url, current) as the desk's chooser or the customer's tabs,
+   $may_query, $save_url ("Save as view"); with a view open $query (id, name, may_edit, edit_url, csv_url, left_out,
+   incomplete) and $columns replace the filter bar and the table ($query is false otherwise).
    Only shared admin components (.a4-*), no inline CSS. *}
 {def $tsI = 'extension/ticketsystem'}
 {include uri='design:ticketsystem/parts/admin_open.tpl' title='Tickets'|i18n( $tsI )
@@ -7,14 +10,42 @@
 
 <p class="a4-actions"><a class="a4-btn a4-btn-small a4-btn-ghost" id="ts-a4-notify-link" href={'ticketsystem/notifications'|ezurl}><span class="a4-icon a4-bi-bell" aria-hidden="true"></span>{'Notification settings'|i18n( $tsI )}</a></p>
 
+{if and( $desk, or( first_set( $views, array() )|count, first_set( $may_query, false() ) ) )}
+<nav class="a4-actions" id="ts-views" aria-label="{'Saved views'|i18n( $tsI )|wash}">
+    <span class="a4-meta">{'Views'|i18n( $tsI )}:</span>
+    {foreach $views as $tsVw}<a class="a4-btn a4-btn-small{if $tsVw.current|not} a4-btn-ghost{/if}" href={$tsVw.url|ezurl}{if $tsVw.current} aria-current="page"{/if}><span class="a4-icon a4-bi-bookmark" aria-hidden="true"></span>{$tsVw.name|wash}</a>{/foreach}
+    {if $may_query}<a class="a4-btn a4-btn-small a4-btn-ghost" href={'ticketsystem/queries'|ezurl}><span class="a4-icon a4-bi-list-ul" aria-hidden="true"></span>{'Manage views'|i18n( $tsI )}</a>{/if}
+    {if first_set( $save_url, '' )}<a class="a4-btn a4-btn-small" id="ts-save-view" href={$save_url|ezurl}><span class="a4-icon a4-bi-plus-lg" aria-hidden="true"></span>{'Save as view'|i18n( $tsI )}</a>{/if}
+</nav>
+{/if}
+{if first_set( $query, false() )}
+<div class="a4-actions" id="ts-query-head">
+    <h2 class="a4-h3" id="ts-query-name"><span class="a4-icon a4-bi-bookmark" aria-hidden="true"></span>{$query.name|wash}</h2>
+    {if $query.may_edit}<a class="a4-btn a4-btn-small a4-btn-ghost" href={$query.edit_url|ezurl}><span class="a4-icon a4-bi-pencil" aria-hidden="true"></span>{'Change the view'|i18n( $tsI )}</a>{/if}
+    {if $query.csv_url}<a class="a4-btn a4-btn-small a4-btn-ghost" id="ts-query-csv" href={$query.csv_url|ezurl}><span class="a4-icon a4-bi-download" aria-hidden="true"></span>{'Export CSV'|i18n( $tsI )}</a>{/if}
+</div>
+{if $query.left_out|count}<div class="a4-notice is-warn" role="status" id="ts-query-notes"><p class="a4-notice-title">{'Parts of this view no longer fit and were left out:'|i18n( $tsI )}</p><ul>{foreach $query.left_out as $tsLo}<li>{$tsLo|wash}</li>{/foreach}</ul></div>{/if}
+{if $query.incomplete}<p class="a4-notice is-warn" role="status" id="ts-query-incomplete">{'More tickets match than are shown; narrow the view.'|i18n( $tsI )}</p>{/if}
+{/if}
+
 {if $desk}
 <ul class="a4-figures" id="ts-a4-figures" aria-label="{'Tickets per status'|i18n( $tsI )|wash}">
+{if first_set( $query, false() )}
+    <li class="a4-figure is-info"><strong>{$figures.active}</strong> <span>{'not resolved'|i18n( $tsI )}</span></li>
+    {foreach $figures.statuses as $tsF}
+    <li class="a4-figure{if $tsF.badge} {$tsF.badge}{/if}" data-status="{$tsF.id|wash}"><strong>{$tsF.count}</strong> <span>{$tsF.label|i18n( $tsI )|wash}</span></li>
+    {/foreach}
+    <li class="a4-figure"><strong>{$figures.all}</strong> <span>{'in all'|i18n( $tsI )}</span></li>
+{else}
     <li class="a4-figure is-info{if is_set( $filter.status )|not} is-current{/if}"><a href={$figures.urls.active|ezurl}{if is_set( $filter.status )|not} aria-current="page"{/if}><strong>{$figures.active}</strong> <span>{'not resolved'|i18n( $tsI )}</span></a></li>
     {foreach $figures.statuses as $tsF}
     <li class="a4-figure{if $tsF.badge} {$tsF.badge}{/if}{if and( is_set( $filter.status ), $filter.status|eq( $tsF.id ) )} is-current{/if}" data-status="{$tsF.id|wash}"><a href={$tsF.url|ezurl}><strong>{$tsF.count}</strong> <span>{$tsF.label|i18n( $tsI )|wash}</span></a></li>
     {/foreach}
     <li class="a4-figure{if and( is_set( $filter.status ), $filter.status|eq( 'all' ) )} is-current{/if}"><a href={$figures.urls.all|ezurl}><strong>{$figures.all}</strong> <span>{'in all'|i18n( $tsI )}</span></a></li>
+{/if}
 </ul>
+
+{if first_set( $query, false() )|not}
 
 <form method="post" action={'ticketsystem/list'|ezurl} id="ts-a4-filter">
 <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
@@ -85,8 +116,12 @@
 </ul>
 {/if}
 {if first_set( $truncated, false )}<p class="a4-notice is-info" id="ts-filter-cut">{'The field filter matched more tickets than can be listed; only the newest are shown.'|i18n( $tsI )}</p>{/if}
+{/if}
 
 {if $tickets|count}
+{if first_set( $query, false() )}
+{include uri='design:ticketsystem/parts/query_table.tpl'}
+{else}
 <div class="a4-table-wrap"><table class="a4-table" id="ts-tickets">
     <thead><tr>
         {include uri='design:ticketsystem/parts/sort_th.tpl' key='number' text='Number'|i18n( $tsI )}
@@ -121,6 +156,7 @@
     {/foreach}
     </tbody>
 </table></div>
+{/if}
 {if or( $pager_prev, $pager_next )}
 <nav class="a4-pager a4-actions" aria-label="{'Pages'|i18n( $tsI )|wash}">
     <span class="a4-meta">{'%from to %to of %total'|i18n( $tsI,, hash( '%from', $offset|inc, '%to', min( $offset|sum( $limit ), $total ), '%total', $total ) )|wash}</span>
@@ -129,7 +165,7 @@
 </nav>
 {/if}
 {else}
-<p class="a4-empty" id="ts-empty">{'No ticket matches the filter.'|i18n( $tsI )}</p>
+<p class="a4-empty" id="ts-empty">{if first_set( $query, false() )}{'No ticket matches this view.'|i18n( $tsI )}{else}{'No ticket matches the filter.'|i18n( $tsI )}{/if}</p>
 {/if}
 
 {else}
@@ -137,8 +173,22 @@
     <li>{if $tab|eq( 'open' )}<span class="is-current" aria-current="page">{'Open'|i18n( $tsI )} ({$counts.open})</span>{else}<a href={'ticketsystem/list'|ezurl}>{'Open'|i18n( $tsI )} ({$counts.open})</a>{/if}</li>
     <li>{if $tab|eq( 'done' )}<span class="is-current" aria-current="page">{'Solved and closed'|i18n( $tsI )} ({$counts.done})</span>{else}<a href={'ticketsystem/list/(status)/done'|ezurl}>{'Solved and closed'|i18n( $tsI )} ({$counts.done})</a>{/if}</li>
     <li>{if $tab|eq( 'all' )}<span class="is-current" aria-current="page">{'All'|i18n( $tsI )} ({$counts.all})</span>{else}<a href={'ticketsystem/list/(status)/all'|ezurl}>{'All'|i18n( $tsI )} ({$counts.all})</a>{/if}</li>
+    {foreach first_set( $views, array() ) as $tsVw}
+    <li>{if $tsVw.current}<span class="is-current" aria-current="page">{$tsVw.name|wash}</span>{else}<a href={$tsVw.url|ezurl}>{$tsVw.name|wash}</a>{/if}</li>
+    {/foreach}
 </ul>
-{if $tickets|count}
+{if or( first_set( $views, array() )|count, first_set( $may_query, false() ) )}
+<p class="a4-actions" id="ts-views">{if $may_query}<a class="a4-btn a4-btn-small a4-btn-ghost" href={'ticketsystem/queries'|ezurl}><span class="a4-icon a4-bi-list-ul" aria-hidden="true"></span>{'Manage views'|i18n( $tsI )}</a>{/if}</p>
+{/if}
+{if and( first_set( $query, false() ), $tickets|count )}
+{include uri='design:ticketsystem/parts/query_table.tpl'}
+{if or( $pager_prev, $pager_next )}
+<nav class="a4-pager a4-actions" aria-label="{'Pages'|i18n( $tsI )|wash}">
+    {if $pager_prev}<a class="a4-btn a4-btn-small" href={$pager_prev|ezurl}><span class="a4-icon a4-bi-chevron-left" aria-hidden="true"></span>{'Newer'|i18n( $tsI )}</a>{/if}
+    {if $pager_next}<a class="a4-btn a4-btn-small" href={$pager_next|ezurl}><span class="a4-icon a4-bi-chevron-right" aria-hidden="true"></span>{'Older'|i18n( $tsI )}</a>{/if}
+</nav>
+{/if}
+{elseif $tickets|count}
 <div class="a4-table-wrap"><table class="a4-table" id="ts-tickets">
     <thead><tr><th scope="col">{'Number'|i18n( $tsI )}</th><th scope="col">{'Subject'|i18n( $tsI )}</th><th scope="col">{'Status'|i18n( $tsI )}</th>
         <th scope="col">{'Queue'|i18n( $tsI )}</th><th scope="col" class="a4-num">{'Posts'|i18n( $tsI )}</th><th scope="col">{'Last update'|i18n( $tsI )}</th></tr></thead>

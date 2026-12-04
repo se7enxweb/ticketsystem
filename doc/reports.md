@@ -69,6 +69,26 @@ custom field that is not retired (see `custom-fields.md`), in the order of the d
 
 The export contains customer names (the account column): it is for readers with the `report` function, like the page.
 
+## Export of a saved view
+
+`ticketsystem/list/(query)/<id>/(format)/csv` sends a [saved view](saved-queries.md) as a CSV file
+(`view-<id>.csv`), the same list the view shows, within the reader's own scope.
+
+- **Right**: staff (`manage`) with the `report` function, like the report export; anyone else gets access denied.
+  The "Export CSV" link is shown only to those who may.
+- **Columns**: the view's columns, with their labels in the first line; dates as ISO 8601. Only these columns are
+  written, never the text of a post, an internal note or a rating comment.
+- **Rows**: one per ticket in the view's sort, at most `[ReportSettings] MaxRows` (at least 100). A view with more
+  rows is cut at that number without a notice; narrow the view to get the rest.
+- **Incomplete results are not exported**: if the view matches more than it can list (see the limits in
+  [saved-queries.md](saved-queries.md#limits)), no file is sent; the reader is taken back to the view with the note
+  to narrow it.
+- **Safe cells**: written by `ticketsystemReport::csvLine()` like the report: a cell that starts with `=`, `+`, `-`,
+  `@`, a tab or a carriage return gets a leading apostrophe, control characters are removed, UTF-8 with a byte order
+  mark, CRLF. Bytes that are not valid UTF-8 are written as they are; for them only the ASCII formula triggers are
+  checked, byte by byte.
+- Sent with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
+
 ## How it runs on every database
 
 Every query is a single-table `SELECT` with plain comparisons, `IN` lists (in chunks of 500) and `OR`; the figures

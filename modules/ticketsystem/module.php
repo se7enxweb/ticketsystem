@@ -21,7 +21,7 @@ $ViewList['list'] = array(
     'params' => array(),
     'unordered_params' => array( 'status' => 'status', 'offset' => 'offset', 'q' => 'q', 'priority' => 'priority', 'category' => 'category',
                                  'reply' => 'reply', 'assignee' => 'assignee', 'sla' => 'sla', 'account' => 'account',
-                                 'subscription' => 'subscription', 'sort' => 'sort', 'order' => 'order' ) );
+                                 'subscription' => 'subscription', 'sort' => 'sort', 'order' => 'order', 'query' => 'query', 'format' => 'format' ) );
 $ViewList['new'] = array(
     'script' => 'new.php',
     'default_navigation_part' => 'ezticketsystemnavigationpart',
@@ -54,6 +54,13 @@ $ViewList['canned'] = array(
     'default_navigation_part' => 'ezticketsystemnavigationpart',
     'params' => array(),
     'unordered_params' => array( 'edit' => 'edit' ) );
+// saved ticket views (ticketsystem/query; doc/saved-queries.md): (edit)/new takes the desk's view parameters to fill the form
+$ViewList['queries'] = array(
+    'script' => 'queries.php',
+    'default_navigation_part' => 'ezticketsystemnavigationpart',
+    'params' => array(),
+    'unordered_params' => array( 'edit' => 'edit', 'status' => 'status', 'q' => 'q', 'priority' => 'priority', 'category' => 'category',
+                                 'reply' => 'reply', 'assignee' => 'assignee', 'sla' => 'sla', 'sort' => 'sort', 'order' => 'order' ) );
 // the mail preferences of the signed-in user (policy read)
 $ViewList['notifications'] = array(
     'script' => 'notifications.php',
@@ -147,6 +154,13 @@ $FunctionList['canned'] = array( 'CannedScope' => array(
 $FunctionList['fields'] = array();
 // decide which status changes each role may make per queue (no limitation; not granted by the installer)
 $FunctionList['rules'] = array();
+// keep saved ticket views: 1 Private, 2 Group (shared with one user group), 3 Staff (shared with all staff); none: all three
+$FunctionList['query'] = array( 'QueryShare' => array(
+    'name' => 'QueryShare',
+    'values' => array(
+        array( 'Name' => 'Private', 'value' => '1' ),
+        array( 'Name' => 'Group', 'value' => '2' ),
+        array( 'Name' => 'Staff', 'value' => '3' ) ) ) );
 // the functions of ticketsystem 1.x, kept for the roles that use them
 $FunctionList['use'] = array();
 $FunctionList['deligate'] = array();

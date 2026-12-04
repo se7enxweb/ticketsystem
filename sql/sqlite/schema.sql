@@ -324,3 +324,20 @@ CREATE  INDEX ticketsystem_field_rule__ticketsystem_frule_queue ON ticketsystem_
 
 CREATE  UNIQUE INDEX ticketsystem_field_rule__ticketsystem_frule_rule ON ticketsystem_field_rule  ( role_id, queue, status, field_key );
 
+CREATE TABLE ticketsystem_query (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id INTEGER(11) NOT NULL DEFAULT '0',
+  name varchar(100) NOT NULL DEFAULT '',
+  visibility varchar(16) NOT NULL DEFAULT 'private',
+  group_id INTEGER(11) NOT NULL DEFAULT '0',
+  in_menu INTEGER(11) NOT NULL DEFAULT '0',
+  definition longtext DEFAULT NULL,
+  created INTEGER(11) NOT NULL DEFAULT '0',
+  modified INTEGER(11) NOT NULL DEFAULT '0',
+  modified_by INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  INDEX ticketsystem_query_owner ON ticketsystem_query  ( owner_id );
+
+CREATE  INDEX ticketsystem_query_vis ON ticketsystem_query  ( visibility, group_id );
+

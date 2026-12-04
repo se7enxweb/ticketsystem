@@ -53,6 +53,9 @@ PHP 8.0 to 8.5, and it was cleaned up, re-documented and extended.
   ticket, with an option for fields only staff see and fill; they are copied by merge and split, filtered in the
   staff list, searched, fetched, exported and available in mails and canned replies
   ([doc/custom-fields.md](doc/custom-fields.md)).
+- **Saved views**: a ticket list kept under a name (filters, custom fields, columns, sort, page size), private or
+  shared with a group or all staff, in the left menu, run within each reader's own scope, exported as CSV by staff
+  ([doc/saved-queries.md](doc/saved-queries.md)).
 - **Every database of the kernel** (1.1): MySQL/MariaDB, PostgreSQL, SQLite, Oracle and MongoDB, from one schema
   definition; the installer also upgrades the tables of an older release.
 - **Mobile-first views**, light and dark, with no inline CSS; inside the Katalyst customer console they use its

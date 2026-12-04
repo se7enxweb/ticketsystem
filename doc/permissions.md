@@ -12,6 +12,7 @@
 | `canned` | CannedScope: 1 Personal, 2 Shared | keeping canned replies: one's own (Personal), the team's (Shared); none: both ([canned-replies.md](canned-replies.md)) |
 | `fields` | none | creating, changing, retiring and deleting custom field definitions on `ticketsystem/fields`; looking at them needs `manage` ([custom-fields.md](custom-fields.md)) |
 | `rules` | none | the rules page `ticketsystem/rules`: the transition table and the field rights per role and queue ([transitions.md](transitions.md)). Give it to administrators only: whoever holds it decides what every role may do. The installer does not grant it, and Ticket Support does not have it |
+| `query` | QueryShare: 1 Private, 2 Group, 3 Staff | keeping saved ticket views: private ones (Private), shared with one user group (Group), shared with all staff (Staff); none: all three. Only staff (`manage`) share; see "Saved views" below |
 | `use`, `deligate` | none | the functions of ticketsystem 1.x, kept for existing roles (`use`: `ticketsystem/tickets`) |
 
 Every POST of the module checks the session's form token, with one exception: the one-click unsubscribe request of a
@@ -42,9 +43,12 @@ The account is taken from the signed-in user, never from the request.
 | Role | Assigned to | Policies |
 |---|---|---|
 | Ticket Customer | the groups of `--customer-group` | `ticketsystem/read` (Scope Account), `ticketsystem/reply` (Scope Account), `ticketsystem/create` |
-| Ticket Support | Technical Support Group | `ticketsystem/read` and `reply` (Scope All), `create`, `manage`, `report`, `canned`, `use`; `user/login` (the front and admin siteaccesses), `user/selfedit`, `user/password`, `content/read` (section 1), `notification/use` |
+| Ticket Support | Technical Support Group | `ticketsystem/read` and `reply` (Scope All), `create`, `manage`, `report`, `canned`, `query`, `use`; `user/login` (the front and admin siteaccesses), `user/selfedit`, `user/password`, `content/read` (section 1), `notification/use` |
 
 A role whose policies differ is completed (missing policies added); nothing else is changed.
+
+Ticket Customer does not get `query`. A site that wants customers to keep views adds `ticketsystem/query`
+(QueryShare Private) to its customer role; a customer's views are private whatever the limitation says.
 
 ## Isolation
 
@@ -60,6 +64,22 @@ A role whose policies differ is completed (missing policies added); nothing else
   withhold, and a staff-only custom field stays hidden from customers whatever a rule says.
 - A hidden field is absent from the ticket view, its forms, the per-ticket field list and the history; lists, search, reports and
   exports follow the read scope and the staff-only setting instead.
+
+## Saved views
+
+A saved view is private (its owner sees it), shared with one user group, or shared with all staff.
+
+- **Who keeps:** whoever holds `ticketsystem/query` creates, changes and deletes their own views with any level.
+  Customers (no `manage`) keep private views only.
+- **Who sees:** the owner, while holding `query`; a view shared with a group is seen by staff in that group or in a
+  group below it; a view shared with all staff by every staff member. When the group is deleted, only the owner
+  sees the view.
+- **Who changes another's view:** a staff member who sees a shared view and whose `QueryShare` includes its level
+  (Group or Staff) may change or delete it; the owner stays, the editor is recorded. A private view of another user
+  answers "not found".
+- **Sharing:** setting a view from one visibility to another needs the level of both; Private needs any level.
+  A form asking for a level the user lacks stores nothing.
+- A view always runs within the viewer's own read scope, never the owner's.
 
 ## The tab TicketSystem in the administration
 

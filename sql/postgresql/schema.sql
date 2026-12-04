@@ -487,3 +487,29 @@ CREATE INDEX ticketsystem_frule_queue ON ticketsystem_field_rule USING btree ( q
 
 ALTER TABLE ONLY ticketsystem_field_rule ADD CONSTRAINT ticketsystem_field_rule_pkey PRIMARY KEY ( id );
 
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_query_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_query (
+  id integer DEFAULT nextval('ticketsystem_query_id_seq'::text) NOT NULL,
+  owner_id integer DEFAULT 0 NOT NULL,
+  name character varying(100) DEFAULT ''::character varying NOT NULL,
+  visibility character varying(16) DEFAULT 'private'::character varying NOT NULL,
+  group_id integer DEFAULT 0 NOT NULL,
+  in_menu integer DEFAULT 0 NOT NULL,
+  definition text DEFAULT NULL,
+  created integer DEFAULT 0 NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  modified_by integer DEFAULT 0 NOT NULL
+);
+
+CREATE INDEX ticketsystem_query_owner ON ticketsystem_query USING btree ( owner_id );
+
+CREATE INDEX ticketsystem_query_vis ON ticketsystem_query USING btree ( visibility, group_id );
+
+ALTER TABLE ONLY ticketsystem_query ADD CONSTRAINT ticketsystem_query_pkey PRIMARY KEY ( id );
+

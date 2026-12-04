@@ -36,7 +36,26 @@
     'mailin',     'Mail-in'|i18n( $tsI ),
     'import',     'Import'|i18n( $tsI ),
 )}
-{undef $tsI $tsUri}
+{* Saved views marked for the menu (doc/saved-queries.md): those the user sees, at most [SavedQuerySettings] MaxInMenu,
+   by name; none when the feature is off or the user may not keep or see views. parts/ini_menu_items.tpl prints the
+   name raw, so it is washed here. *}
+{def $tsViews = fetch( 'ticketsystem', 'saved_queries', hash( 'menu', true() ) )
+     $tsViewItems = array()
+     $tsViewsCurrent = false()}
+{if $tsViews|count}
+    {foreach $tsViews as $tsView}
+        {set $tsViewItems = $tsViewItems|append( hash( 'key', concat( 'q', $tsView.id ), 'url', $tsView.url, 'name', $tsView.name|wash, 'state', 'link' ) )}
+        {if or( eq( $tsUri, $tsView.url ), $tsUri|begins_with( concat( $tsView.url, '/' ) ) )}{set $tsViewsCurrent = true()}{/if}
+    {/foreach}
+    {set $tsViewItems = $tsViewItems|append( hash( 'key', 'queries', 'url', 'ticketsystem/queries', 'name', 'All saved views'|i18n( $tsI )|wash, 'state', 'link' ) )}
+    <div class="box-bc"><div class="box-ml"><div class="box-content">
+        <details class="a4-navgroup" id="ts-saved-views" data-a4-navgroup="ts-saved-views" open{if $tsViewsCurrent} data-a4-current{/if}>
+            <summary class="a4-nav-title">{'Saved views'|i18n( $tsI )|wash}</summary>
+            {include uri='design:parts/ini_menu_items.tpl' items=$tsViewItems current_uri_string=$tsUri}
+        </details>
+    </div></div></div>
+{/if}
+{undef $tsI $tsUri $tsViews $tsViewItems $tsViewsCurrent}
 
 {* Left menu width control. *}
 {include uri='design:parts/left_width_control.tpl'}

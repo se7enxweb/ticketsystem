@@ -99,6 +99,37 @@ class ticketsystemFunctionCollection
         return array( 'result' => $out );
     }
 
+    /**
+     * The saved views the user sees (doc/saved-queries.md), by name: id, name, owner_id, owner, visibility, group_id,
+     * in_menu, url, may_edit. With $menu only the views marked for the menu, at most [SavedQuerySettings] MaxInMenu.
+     * An empty list when the feature is off, for anonymous users and for users who neither hold ticketsystem/query
+     * nor are staff.
+     */
+    public static function savedQueries( $menu = false )
+    {
+        $access = self::access();
+        $query = new ticketsystemQuery( $access );
+        if ( !$query->enabled() || !$access->isSignedIn() || !( $access->may( 'query' ) || $access->isStaff() ) )
+            return array( 'result' => array() );
+        $names = array();
+        $out = array();
+        foreach ( $query->visible( (bool)$menu ) as $q )
+        {
+            $id = (int)$q->attribute( 'id' );
+            $ownerId = (int)$q->attribute( 'owner_id' );
+            if ( !isset( $names[$ownerId] ) )
+            {
+                $o = $ownerId > 0 ? eZContentObject::fetch( $ownerId ) : null;
+                $names[$ownerId] = $o instanceof eZContentObject ? (string)$o->attribute( 'name' ) : '';
+            }
+            $out[] = array( 'id' => $id, 'name' => (string)$q->attribute( 'name' ), 'owner_id' => $ownerId, 'owner' => $names[$ownerId],
+                            'visibility' => (string)$q->attribute( 'visibility' ), 'group_id' => (int)$q->attribute( 'group_id' ),
+                            'in_menu' => (bool)$q->attribute( 'in_menu' ), 'url' => 'ticketsystem/list/(query)/' . $id,
+                            'may_edit' => $query->mayEdit( $q ) );
+        }
+        return array( 'result' => $out );
+    }
+
     // ------------------------------------------------------------------------------- SLA and ratings
 
     protected static function readable( $ticketId, ticketsystemAccess $access )

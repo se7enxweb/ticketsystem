@@ -313,7 +313,11 @@ class ticketsystemReport
         if ( is_int( $v ) || is_float( $v ) )
             return (string)$v;
         $v = (string)$v;
-        return preg_match( '/^[\s\x{00A0}]*[=+\-@\t\r\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u', $v ) ? "'" . $v : $v;
+        $hit = preg_match( '/^[\s\x{00A0}]*[=+\-@\t\r\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u', $v );
+        // invalid UTF-8 makes the pattern fail: check the ASCII triggers byte-wise instead of letting the cell through
+        if ( $hit === false )
+            $hit = preg_match( '/^[\s\xA0]*[=+\-@\t\r]/', $v );
+        return $hit ? "'" . $v : $v;
     }
 
     /** One CSV line (RFC 4180, CRLF), every cell through csvSafe(); no escape character, so no fputcsv() quirk. */
@@ -322,9 +326,11 @@ class ticketsystemReport
         $out = array();
         foreach ( $cells as $c )
         {
+            // control characters other than tab and line breaks have no place in a report; removed first so they
+            // cannot hide a formula trigger from csvSafe(). Numbers stay numbers.
+            if ( !is_int( $c ) && !is_float( $c ) )
+                $c = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', (string)$c );
             $c = self::csvSafe( $c );
-            // control characters other than tab and line breaks have no place in a report
-            $c = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $c );
             $out[] = preg_match( '/[",\r\n\t;]/', $c ) || $c !== trim( $c ) ? '"' . str_replace( '"', '""', $c ) . '"' : $c;
         }
         return implode( ',', $out ) . "\r\n";

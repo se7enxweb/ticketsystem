@@ -44,6 +44,7 @@ The tests check that every file is current.
 | `ticketsystem_cc_refusal` | 1.4: CC addresses that unsubscribed from a ticket, kept as the sha256 hash of the lower-case address |
 | `ticketsystem_transition` | 1.4: the status changes a role may make in a queue (role, queue, from status, to status, `*` for any); no rows for a queue = today's rules |
 | `ticketsystem_field_rule` | 1.4: the right of a role to see or change a field of a queue in a status (`field_key`, `field_mode`: hidden, readonly, editable, required); no rows = today's rules |
+| `ticketsystem_query` | 1.4: saved ticket views: owner, name, visibility (`private`, `group`, `staff`), group, menu flag and the filter as JSON (`definition`); `visibility` is not called `share`, a reserved word on Oracle |
 
 ## Portable queries
 
