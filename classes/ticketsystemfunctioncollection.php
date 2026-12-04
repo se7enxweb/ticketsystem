@@ -41,9 +41,34 @@ class ticketsystemFunctionCollection
         $found = ( new ticketsystemReport( $access, $settings ) )->search( $f, max( 0, (int)$offset ), max( 1, min( 200, (int)$limit ) ) );
         $names = array();
         $rows = array();
+        $values = ( new ticketsystemFields( $access, $settings ) )->valuesForTickets( $found['tickets'] );
         foreach ( $found['tickets'] as $t )
-            $rows[] = ticketsystemView::deskRow( $t, $names, $settings ) + array( 'in_note' => isset( $found['in_notes'][(int)$t->attribute( 'id' )] ) );
+        {
+            $id = (int)$t->attribute( 'id' );
+            $rows[] = ticketsystemView::deskRow( $t, $names, $settings ) + array( 'in_note' => isset( $found['in_notes'][$id] ),
+                                                                                  'fields' => isset( $values[$id] ) ? $values[$id] : array() );
+        }
         return array( 'result' => array( 'total' => $found['total'], 'tickets' => $rows ) );
+    }
+
+    /**
+     * The custom field definitions the user may see (doc/custom-fields.md): the fields of a queue, or of every queue
+     * with an empty $queue; staff-only fields for staff alone. False without ticketsystem/read.
+     */
+    public static function fields( $queue = '' )
+    {
+        $access = self::access();
+        if ( !self::allowed( $access, 'read' ) )
+            return array( 'result' => false );
+        return array( 'result' => ( new ticketsystemFields( $access ) )->definitions( (string)$queue ) );
+    }
+
+    /** The visible custom field values of a ticket the user may read; false otherwise. */
+    public static function ticketFields( $ticketId )
+    {
+        $access = self::access();
+        $t = self::allowed( $access, 'read' ) ? self::readable( $ticketId, $access ) : null;
+        return array( 'result' => $t ? ( new ticketsystemFields( $access ) )->ticketValues( $t ) : false );
     }
 
     /** The report of a period (doc/reports.md): staff with ticketsystem/report. */

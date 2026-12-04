@@ -223,6 +223,7 @@ class ticketsystemService
         if ( !$this->access->may( 'create' ) )
             return self::fail( 'You cannot open tickets with this account.' );
         list( $errors, $v ) = $this->validateNew( $in );
+        $fields = $this->validateFields( $in, $v, $errors );
         if ( $errors )
             return self::fail( 'Please check the form.', $errors );
         $user = $this->access->user();
@@ -241,7 +242,27 @@ class ticketsystemService
             $v['subscription_id'] = 0;
         return $this->create( $user, $accountKey, $v, array( 'creator_id' => $uid, 'notify' => true, 'staff_post' => $this->access->isStaff(),
                                                              'files' => isset( $in['files'] ) ? (array)$in['files'] : array(),
-                                                             'source' => isset( $in['source'] ) ? (string)$in['source'] : 'web' ) );
+                                                             'source' => isset( $in['source'] ) ? (string)$in['source'] : 'web',
+                                                             'fields' => $fields ) );
+    }
+
+    /**
+     * Validates the custom field values of a new ticket. Nothing is read unless the form named the fields it showed
+     * (fields_sent); then only the fields the reader may fill in count.
+     *
+     * @param array $in fields (identifier => input), fields_sent (identifiers)
+     * @param array $v clean values of validateNew()
+     * @param array $errors extended by cf_<identifier> => message
+     * @return array clean values for create()
+     */
+    protected function validateFields( array $in, array $v, array &$errors )
+    {
+        if ( !isset( $in['fields_sent'] ) )
+            return array();
+        list( $fieldErrors, $clean ) = ( new ticketsystemFields( $this->access, $this->settings ) )->validate(
+            $v['category'], isset( $in['fields'] ) ? (array)$in['fields'] : array(), array_map( 'strval', array_filter( (array)$in['fields_sent'], 'is_scalar' ) ) );
+        $errors += $fieldErrors;
+        return $clean;
     }
 
     /**
@@ -253,7 +274,7 @@ class ticketsystemService
      * @param string $accountKey
      * @param array $v clean values of validateNew()
      * @param array $o creator_id, notify (bool), staff_post (bool: the creator writes as staff), files, source,
-     *                 external_id, message
+     *                 external_id, message, fields (clean custom field values of ticketsystemFields::validate())
      */
     protected function create( eZUser $opener, $accountKey, array $v, array $o )
     {
@@ -316,6 +337,8 @@ class ticketsystemService
             'sla_level' => (string)$level['level'], 'response_due' => $responseDue, 'resolve_due' => $resolveDue,
             'project_key' => $project ) );
         $ticket->store();
+        if ( !empty( $o['fields'] ) )
+            ( new ticketsystemFields( $this->access, $this->settings ) )->storeNew( $ticket, $o['fields'], $creatorId );
         self::subscribe( (int)$object->attribute( 'main_node_id' ), $openerId );
         if ( $creatorId !== $openerId )
             self::subscribe( (int)$object->attribute( 'main_node_id' ), $creatorId );
@@ -394,6 +417,7 @@ class ticketsystemService
         if ( !$this->access->isStaff() || !$this->access->may( 'create' ) )
             return self::fail( 'Only support staff can open tickets for customers.' );
         list( $errors, $v ) = $this->validateNew( $in );
+        $fields = $this->validateFields( $in, $v, $errors );
         list( $customer, $accountKey, $why ) = $this->customerFor( isset( $in['user'] ) ? $in['user'] : '', isset( $in['customer'] ) ? (int)$in['customer'] : 0 );
         if ( !$customer )
             $errors['customer'] = $why;
@@ -411,7 +435,7 @@ class ticketsystemService
         $notify = !empty( $in['notify'] );
         $r = $this->create( $customer, $accountKey, $v, array(
             'creator_id' => $this->access->userId(), 'staff_post' => true, 'notify' => $notify, 'source' => 'staff',
-            'files' => isset( $in['files'] ) ? (array)$in['files'] : array(),
+            'files' => isset( $in['files'] ) ? (array)$in['files'] : array(), 'fields' => $fields,
             'message' => $notify ? 'Ticket %s is open for the customer, who got the opening post by e-mail.'
                                  : 'Ticket %s is open for the customer. No mail was sent; later replies reach them.' ) );
         if ( $r['ok'] )
@@ -699,11 +723,31 @@ class ticketsystemService
             }
         };
         $out = array();
+        $fieldRows = array();
         foreach ( ticketsystemEvent::fetchBy( array( 'ticket_id' => (int)$t->attribute( 'id' ) ), array( 'created' => 'asc', 'id' => 'asc' ), 0, 500 ) as $e )
         {
             $k = (string)$e->attribute( 'kind' );
+            $old = (string)$e->attribute( 'old_value' );
+            $new = (string)$e->attribute( 'new_value' );
+            if ( strpos( $k, 'cf_' ) === 0 )
+            {
+                // a custom field: its name and the values as displayed; a deleted definition keeps its identifier
+                $identifier = substr( $k, 3 );
+                if ( !array_key_exists( $identifier, $fieldRows ) )
+                {
+                    $row = ticketsystemField::fetchByIdentifier( $identifier );
+                    $fieldRows[$identifier] = $row ? $row->asArray() : null;
+                }
+                $field = $fieldRows[$identifier];
+                $show = function ( $v ) use ( $field ) {
+                    return $field ? ticketsystemFieldType::display( $field, $v, ticketsystemFields::userNames( $field, $v ) ) : $v;
+                };
+                $out[] = array( 'kind' => 'field', 'field' => $field ? (string)$field['name'] : $identifier, 'actor' => $name( $e->attribute( 'actor_id' ) ),
+                                'created' => (int)$e->attribute( 'created' ), 'old' => $show( $old ), 'new' => $show( $new ) );
+                continue;
+            }
             $out[] = array( 'kind' => $k, 'actor' => $name( $e->attribute( 'actor_id' ) ), 'created' => (int)$e->attribute( 'created' ),
-                            'old' => $label( $k, (string)$e->attribute( 'old_value' ) ), 'new' => $label( $k, (string)$e->attribute( 'new_value' ) ) );
+                            'old' => $label( $k, $old ), 'new' => $label( $k, $new ) );
         }
         return $out;
     }
@@ -1157,7 +1201,7 @@ class ticketsystemService
         $me = eZContentObject::fetch( $this->access->userId() );
         $cats = $this->settings->categories();
         $prios = $this->settings->priorities();
-        return self::expand( (string)$c->attribute( 'body' ), self::cannedValues( array(
+        return self::expand( (string)$c->attribute( 'body' ), ticketsystemFields::cannedValues( $t ) + self::cannedValues( array(
             'number' => (string)$t->attribute( 'number' ), 'subject' => (string)$t->attribute( 'subject' ),
             'status' => $this->settings->statusSet()->label( $t->attribute( 'status' ) ),
             'queue' => isset( $cats[$t->attribute( 'category' )] ) ? $cats[$t->attribute( 'category' )] : '',
@@ -1185,7 +1229,7 @@ class ticketsystemService
     /** Replaces {name} placeholders in one pass (pure): a value is never read again; unknown ones stay as they are. */
     public static function expand( $text, array $values )
     {
-        return preg_replace_callback( '/\{([a-z_]{2,30})\}/', function ( $m ) use ( $values ) {
+        return preg_replace_callback( '/\{([a-z0-9_]{2,32})\}/', function ( $m ) use ( $values ) {
             return array_key_exists( $m[1], $values ) ? (string)$values[$m[1]] : $m[0];
         }, (string)$text );
     }

@@ -176,6 +176,8 @@ class ticketsystemMerge extends ticketsystemService
                 $c->store();
             }
         }
+        // the ticket that stays takes the values it lacks
+        ( new ticketsystemFields( $this->access, $this->settings ) )->copyMissing( $source, $target, $me );
         $now = time();
         $before = (string)$source->attribute( 'status' );
         $this->applyStatus( $source, $set->role( 'Closed' ), $now );
@@ -238,6 +240,7 @@ class ticketsystemMerge extends ticketsystemService
             }
             $moved[] = (int)$child->attribute( 'contentobject_id' );
         }
+        ( new ticketsystemFields( $this->access, $this->settings ) )->copyAll( $t, $new );
         $tid = (int)$t->attribute( 'id' );
         $nid = (int)$new->attribute( 'id' );
         self::moveRows( 'ticketsystemAttachment', $tid, $nid, $moved );

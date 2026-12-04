@@ -18,6 +18,7 @@ ticket that stays; any case).
 - Its **files**, **internal notes**, **time entries**, **search index rows** and **CC addresses** move with them (a CC
   address the ticket has already is dropped). A note stays a note: staff only.
 - Its **followers** follow the ticket that stays.
+- Its **custom field values** fill the fields the ticket that stays has no value for (each one is a history entry `cf_<identifier>` on that ticket); its own values stay ([custom-fields.md](custom-fields.md)).
 - The merged ticket is **closed**, with `merged_into` set. Its number stays valid: `ticketsystem/view/<old number>`
   redirects to the ticket that stays (also after several merges), with the notice "Ticket ... was merged into this
   ticket." for a reader who may read it.
@@ -34,6 +35,7 @@ ticket that stays; any case).
   new number and its own SLA targets from now.
 - The picked replies move below it with their **files**, **time entries** and **search index rows**.
 - The followers of the old ticket follow the new one.
+- The new ticket starts with the **custom field values** of the old one, without history entries.
 - After the split the page shows the new ticket.
 
 ## History

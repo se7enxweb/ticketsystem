@@ -9,6 +9,7 @@
     <dt>{'SLA'|i18n( $tsI )}</dt><dd>{if $sla.enabled}{'on'|i18n( $tsI )}{else}{'off'|i18n( $tsI )}{/if}</dd>
     <dt>{'Reply by e-mail'|i18n( $tsI )}</dt><dd>{if $mail.enabled}{'on'|i18n( $tsI )}{else}{'off'|i18n( $tsI )}{/if}</dd>
     <dt>{'Attachments'|i18n( $tsI )}</dt><dd>{if $attach.enabled}{$attach.types|wash}{else}{'off'|i18n( $tsI )}{/if}</dd>
+    <dt>{'Custom fields'|i18n( $tsI )}</dt><dd><a href={'ticketsystem/fields'|ezurl}>{'Custom fields'|i18n( $tsI )}</a></dd>
 </dl>
 </section>
 {include uri='design:ticketsystem/parts/close.tpl'}

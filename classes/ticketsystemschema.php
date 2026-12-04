@@ -24,7 +24,8 @@ class ticketsystemSchema
 {
     const TABLES = array( 'ticketsystem_ticket', 'ticketsystem_counter', 'ticketsystem_note', 'ticketsystem_event', 'ticketsystem_canned',
                           'ticketsystem_attachment', 'ticketsystem_post', 'ticketsystem_mailin', 'ticketsystem_import',
-                          'ticketsystem_escalation', 'ticketsystem_cc', 'ticketsystem_time' );
+                          'ticketsystem_escalation', 'ticketsystem_cc', 'ticketsystem_time', 'ticketsystem_field',
+                          'ticketsystem_field_value' );
 
     /** @return array generic schema (without _info) */
     public static function definition()
@@ -167,6 +168,19 @@ class ticketsystemSchema
                 array( 'ticketsystem_time_ticket' => $index( 'ticket_id' ),
                        'ticketsystem_time_user' => $index( 'user_id', 'work_date' ),
                        'ticketsystem_time_bill' => $index( 'billable', 'billed' ) ) ),
+            // the definitions of custom fields (ticketsystemField); "field_type", as "type" is reserved on some engines
+            'ticketsystem_field' => $table( 'ticketsystem_field', array(
+                    'identifier' => $varchar( 29 ), 'name' => $varchar( 100 ), 'description' => $varchar( 255 ),
+                    'field_type' => $varchar( 16 ), 'categories' => $varchar( 255 ), 'options' => $text, 'required' => $int,
+                    'staff_only' => $int, 'searchable' => $int, 'retired' => $int, 'position' => $int, 'created' => $int,
+                    'modified' => $int, 'modified_by' => $int ),
+                array( 'ticketsystem_field_ident' => array( 'type' => 'unique', 'fields' => array( 'identifier' ) ) ) ),
+            // the value of one field on one ticket; an empty value has no row
+            'ticketsystem_field_value' => $table( 'ticketsystem_field_value', array(
+                    'ticket_id' => $int, 'field_id' => $int, 'value_text' => $text, 'value_search' => $varchar( 255 ),
+                    'value_int' => $int, 'modified' => $int, 'modified_by' => $int ),
+                array( 'ticketsystem_fvalue_unique' => array( 'type' => 'unique', 'fields' => array( 'ticket_id', 'field_id' ) ),
+                       'ticketsystem_fvalue_field' => $index( 'field_id', 'value_int' ) ) ),
         );
     }
 

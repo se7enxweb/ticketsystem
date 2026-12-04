@@ -1,4 +1,5 @@
-{* One entry of a ticket's history (ticketsystemService::history()). Input: $event (kind, actor, old, new). *}
+{* One entry of a ticket's history (ticketsystemService::history()). Input: $event (kind, actor, old, new; field for a
+   custom field). *}
 {def $tsWho = cond( $event.actor, $event.actor, 'The help desk'|i18n( 'extension/ticketsystem' ) )}
 <strong>{$tsWho|wash}</strong>
 {switch match=$event.kind}
@@ -24,6 +25,7 @@
 {case match='time'}{'recorded time'|i18n( 'extension/ticketsystem' )}: {$event.new|wash}{/case}
 {case match='untime'}{'removed a time entry'|i18n( 'extension/ticketsystem' )} ({$event.old|wash} min){/case}
 {case match='onbehalf'}{'opened it for the customer'|i18n( 'extension/ticketsystem' )} ({$event.new|wash}){/case}
+{case match='field'}{'changed %field'|i18n( 'extension/ticketsystem',, hash( '%field', $event.field ) )|wash}: {$event.old|wash} &rarr; {$event.new|wash}{/case}
 {case match='import'}{'imported it'|i18n( 'extension/ticketsystem' )} ({$event.new|wash}){/case}
 {case}{$event.kind|wash}{/case}
 {/switch}

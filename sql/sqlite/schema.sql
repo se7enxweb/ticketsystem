@@ -218,3 +218,38 @@ CREATE  INDEX ticketsystem_time_ticket ON ticketsystem_time  ( ticket_id );
 
 CREATE  INDEX ticketsystem_time_user ON ticketsystem_time  ( user_id, work_date );
 
+CREATE TABLE ticketsystem_field (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  identifier varchar(29) NOT NULL DEFAULT '',
+  name varchar(100) NOT NULL DEFAULT '',
+  description varchar(255) NOT NULL DEFAULT '',
+  field_type varchar(16) NOT NULL DEFAULT '',
+  categories varchar(255) NOT NULL DEFAULT '',
+  options longtext DEFAULT NULL,
+  required INTEGER(11) NOT NULL DEFAULT '0',
+  staff_only INTEGER(11) NOT NULL DEFAULT '0',
+  searchable INTEGER(11) NOT NULL DEFAULT '0',
+  retired INTEGER(11) NOT NULL DEFAULT '0',
+  position INTEGER(11) NOT NULL DEFAULT '0',
+  created INTEGER(11) NOT NULL DEFAULT '0',
+  modified INTEGER(11) NOT NULL DEFAULT '0',
+  modified_by INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  UNIQUE INDEX ticketsystem_field_ident ON ticketsystem_field  ( identifier );
+
+CREATE TABLE ticketsystem_field_value (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id INTEGER(11) NOT NULL DEFAULT '0',
+  field_id INTEGER(11) NOT NULL DEFAULT '0',
+  value_text longtext DEFAULT NULL,
+  value_search varchar(255) NOT NULL DEFAULT '',
+  value_int INTEGER(11) NOT NULL DEFAULT '0',
+  modified INTEGER(11) NOT NULL DEFAULT '0',
+  modified_by INTEGER(11) NOT NULL DEFAULT '0'
+);
+
+CREATE  INDEX ticketsystem_field_value__ticketsystem_fvalue_field ON ticketsystem_field_value  ( field_id, value_int );
+
+CREATE  UNIQUE INDEX ticketsystem_field_value__ticketsystem_fvalue_unique ON ticketsystem_field_value  ( ticket_id, field_id );
+

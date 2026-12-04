@@ -1,6 +1,6 @@
 {* ticketsystem/new (doc/views.md): the form of a new ticket.
    Input: $values (subject, body, category, priority, subscription_id), $field_errors, $categories, $priorities,
-   $sites (Katalyst: id, label), $ts_token, $ts_token_field, the frame's variables. No inline CSS. *}
+   $sites (Katalyst: id, label), $fields (custom field rows), $fields_any, $ts_token, $ts_token_field, the frame's variables. No inline CSS. *}
 {def $tsI = 'extension/ticketsystem'}
 {include uri='design:ticketsystem/parts/open.tpl'}
 
@@ -42,6 +42,7 @@
                 <select class="ktl-input ts-input" id="ts-category" name="TicketCategory">
                 {foreach $categories as $id => $label}<option value="{$id|wash}"{if $values.category|eq( $id )} selected="selected"{/if}>{$label|i18n( $tsI )|wash}</option>{/foreach}
                 </select>
+                {if $fields_any}<p class="ktl-muted ktl-small ts-muted ts-small">{'After changing the category, use "Show the fields of this category" below.'|i18n( $tsI )}</p>{/if}
             </div>
             <div class="ktl-field ts-field">
                 <label for="ts-priority">{'Priority'|i18n( $tsI )}</label>
@@ -65,6 +66,7 @@
             {if is_set( $field_errors.body )}<p class="ktl-field-error ts-field-error" id="ts-body-error">{$field_errors.body|i18n( $tsI )|wash}</p>{/if}
             <p class="ktl-muted ktl-small ts-muted ts-small">{'Please never send passwords here. If we need access, we tell you how to share it safely.'|i18n( $tsI )}</p>
         </div>
+        {if $fields|count}{include uri='design:ticketsystem/parts/field_inputs.tpl' fields=$fields}{/if}
         {if $attach.enabled}
         <div class="ktl-field ts-field">
             <label for="ts-files">{'Attachments'|i18n( $tsI )}</label>
@@ -74,6 +76,7 @@
         {/if}
         <p class="ktl-actions ts-actions">
             <button type="submit" class="ktl-btn is-primary ts-btn is-primary" name="TicketCreate" value="1" id="ts-create">{'Open the ticket'|i18n( $tsI )}</button>
+            {if $fields_any}<button type="submit" class="ktl-btn is-ghost ts-btn is-ghost" name="TicketFieldsRefresh" value="1" formnovalidate id="ts-fields-refresh">{'Show the fields of this category'|i18n( $tsI )}</button>{/if}
             <a class="ktl-btn is-ghost ts-btn is-ghost" href={'ticketsystem/list'|ezurl}>{'Cancel'|i18n( $tsI )}</a>
         </p>
     </form>

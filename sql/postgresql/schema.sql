@@ -318,3 +318,56 @@ CREATE INDEX ticketsystem_time_bill ON ticketsystem_time USING btree ( billable,
 
 ALTER TABLE ONLY ticketsystem_time ADD CONSTRAINT ticketsystem_time_pkey PRIMARY KEY ( id );
 
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_field_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_field (
+  id integer DEFAULT nextval('ticketsystem_field_id_seq'::text) NOT NULL,
+  identifier character varying(29) DEFAULT ''::character varying NOT NULL,
+  name character varying(100) DEFAULT ''::character varying NOT NULL,
+  description character varying(255) DEFAULT ''::character varying NOT NULL,
+  field_type character varying(16) DEFAULT ''::character varying NOT NULL,
+  categories character varying(255) DEFAULT ''::character varying NOT NULL,
+  options text DEFAULT NULL,
+  required integer DEFAULT 0 NOT NULL,
+  staff_only integer DEFAULT 0 NOT NULL,
+  searchable integer DEFAULT 0 NOT NULL,
+  retired integer DEFAULT 0 NOT NULL,
+  "position" integer DEFAULT 0 NOT NULL,
+  created integer DEFAULT 0 NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  modified_by integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_field_ident ON ticketsystem_field USING btree ( identifier );
+
+ALTER TABLE ONLY ticketsystem_field ADD CONSTRAINT ticketsystem_field_pkey PRIMARY KEY ( id );
+
+CREATE SEQUENCE IF NOT EXISTS ticketsystem_field_value_id_seq
+  START 1
+  INCREMENT 1
+  MAXVALUE 9223372036854775807
+  MINVALUE 1
+  CACHE 1;
+
+CREATE TABLE IF NOT EXISTS ticketsystem_field_value (
+  id integer DEFAULT nextval('ticketsystem_field_value_id_seq'::text) NOT NULL,
+  ticket_id integer DEFAULT 0 NOT NULL,
+  field_id integer DEFAULT 0 NOT NULL,
+  value_text text DEFAULT NULL,
+  value_search character varying(255) DEFAULT ''::character varying NOT NULL,
+  value_int integer DEFAULT 0 NOT NULL,
+  modified integer DEFAULT 0 NOT NULL,
+  modified_by integer DEFAULT 0 NOT NULL
+);
+
+CREATE UNIQUE INDEX ticketsystem_fvalue_unique ON ticketsystem_field_value USING btree ( ticket_id, field_id );
+
+CREATE INDEX ticketsystem_fvalue_field ON ticketsystem_field_value USING btree ( field_id, value_int );
+
+ALTER TABLE ONLY ticketsystem_field_value ADD CONSTRAINT ticketsystem_field_value_pkey PRIMARY KEY ( id );
+

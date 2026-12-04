@@ -206,3 +206,37 @@ CREATE TABLE ticketsystem_time (
   KEY ticketsystem_time_bill ( billable, billed )
 ) ENGINE=InnoDB;
 
+CREATE TABLE ticketsystem_field (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  identifier varchar(29) NOT NULL DEFAULT '',
+  name varchar(100) NOT NULL DEFAULT '',
+  description varchar(255) NOT NULL DEFAULT '',
+  field_type varchar(16) NOT NULL DEFAULT '',
+  categories varchar(255) NOT NULL DEFAULT '',
+  options longtext DEFAULT NULL,
+  required int(11) NOT NULL DEFAULT '0',
+  staff_only int(11) NOT NULL DEFAULT '0',
+  searchable int(11) NOT NULL DEFAULT '0',
+  retired int(11) NOT NULL DEFAULT '0',
+  position int(11) NOT NULL DEFAULT '0',
+  created int(11) NOT NULL DEFAULT '0',
+  modified int(11) NOT NULL DEFAULT '0',
+  modified_by int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_field_ident ( identifier )
+) ENGINE=InnoDB;
+
+CREATE TABLE ticketsystem_field_value (
+  id int(11) NOT NULL AUTO_INCREMENT,
+  ticket_id int(11) NOT NULL DEFAULT '0',
+  field_id int(11) NOT NULL DEFAULT '0',
+  value_text longtext DEFAULT NULL,
+  value_search varchar(255) NOT NULL DEFAULT '',
+  value_int int(11) NOT NULL DEFAULT '0',
+  modified int(11) NOT NULL DEFAULT '0',
+  modified_by int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY ( id ),
+  UNIQUE KEY ticketsystem_fvalue_unique ( ticket_id, field_id ),
+  KEY ticketsystem_fvalue_field ( field_id, value_int )
+) ENGINE=InnoDB;
+

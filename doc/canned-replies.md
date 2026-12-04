@@ -46,6 +46,12 @@ The names of 1.1 still work: `{first_name}` = `{customer_first_name}`, `{agent}`
 `{link}`. A placeholder is filled in once: a value is never searched for placeholders again, so a customer named
 `{number}` stays `{number}`. Unknown placeholders are left as written.
 
+Every custom field ([custom-fields.md](custom-fields.md)) adds the
+placeholder `{cf_<identifier>}`, e.g. `{cf_order_number}`: the field's value on the ticket as the ticket page shows
+it. A canned reply goes to the customer, so the placeholder of a **staff-only** field is always filled in empty, never
+with its value. A field without a value on the ticket, and a field that does not apply to the ticket's queue, give an
+empty text too. The placeholder of a retired field is left as written.
+
 The links start with `[MailSettings] SiteURL` (else site.ini `SiteURL`), the same as the links in the mails.
 
 ## Macros

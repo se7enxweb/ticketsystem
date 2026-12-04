@@ -10,4 +10,7 @@
   again, or open new tickets through `ticketsystem/new`.
 - The override rules for the attributes `state` and `assigned` now match the class ticket only.
 - `workflow.ini` no longer sets `[OperationSettings] AvailableOperations` (it replaced the kernel's list).
+- Custom fields: run `bin/php/install.php` again (as a dry run with `--dry-run` first); it adds the tables
+  `ticketsystem_field` and `ticketsystem_field_value`. Grant the policy `ticketsystem/fields` to the roles that
+  manage them ([custom-fields.md](custom-fields.md)).
 - The policy functions `use` and `deligate` stay; the new views need `read`, `reply`, `create` and `manage`.

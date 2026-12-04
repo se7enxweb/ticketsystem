@@ -49,6 +49,27 @@
         <select class="a4-input" id="ts-f-sla" name="Filter[sla]"><option value="">{'Any'|i18n( $tsI )}</option>
         {foreach $sla_options as $tsK => $tsL}<option value="{$tsK|wash}"{if first_set( $filter.sla, '' )|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
         </select></div>
+    {foreach first_set( $field_filters, array() ) as $tsFF}
+    <div class="a4-field"><label for="{$tsFF.id|wash}">{$tsFF.label|wash}</label>
+        {if or( $tsFF.type|eq( 'choice' ), $tsFF.type|eq( 'multichoice' ) )}
+        <select class="a4-input" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}"><option value="">{'Any'|i18n( $tsI )}</option>
+        {foreach $tsFF.choices as $tsK => $tsL}<option value="{$tsK|wash}"{if $tsFF.value|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
+        </select>
+        {elseif $tsFF.type|eq( 'user' )}
+        <select class="a4-input" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}"><option value="">{'Anyone'|i18n( $tsI )}</option>
+            <option value="me"{if $tsFF.value|eq( 'me' )} selected="selected"{/if}>{'Me'|i18n( $tsI )}</option>
+        {foreach $tsFF.staff as $tsK => $tsL}<option value="{$tsK}"{if $tsFF.value|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
+        </select>
+        {elseif $tsFF.type|eq( 'checkbox' )}
+        <select class="a4-input" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}"><option value="">{'Any'|i18n( $tsI )}</option>
+            <option value="1"{if $tsFF.value|eq( '1' )} selected="selected"{/if}>{'Yes'|i18n( $tsI )}</option>
+            <option value="0"{if $tsFF.value|eq( '0' )} selected="selected"{/if}>{'No'|i18n( $tsI )}</option>
+        </select>
+        {else}
+        <input class="a4-input" type="text" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}" value="{$tsFF.value|wash}" maxlength="100"{if or( $tsFF.type|eq( 'number' ), $tsFF.type|eq( 'date' ) )} placeholder="{'a value or from..to'|i18n( $tsI )|wash}"{/if} />
+        {/if}
+    </div>
+    {/foreach}
     <div class="a4-actions">
         <button type="submit" class="a4-btn a4-btn-primary" name="TicketFilter" value="1"><span class="a4-icon a4-bi-search" aria-hidden="true"></span>{'Filter'|i18n( $tsI )}</button>
         <button type="submit" class="a4-btn a4-btn-ghost" name="TicketReset" value="1"><span class="a4-icon a4-bi-arrow-counterclockwise" aria-hidden="true"></span>{'Reset'|i18n( $tsI )}</button>
@@ -61,6 +82,7 @@
     {foreach $chips as $tsC}<li><a class="a4-tag" href={$tsC.url|ezurl} title="{'Remove this filter'|i18n( $tsI )|wash}">{$tsC.name|i18n( $tsI )|wash}: {$tsC.value|i18n( $tsI )|wash} <span aria-hidden="true">&times;</span></a></li>{/foreach}
 </ul>
 {/if}
+{if first_set( $truncated, false )}<p class="a4-notice is-info" id="ts-filter-cut">{'The field filter matched more tickets than can be listed; only the newest are shown.'|i18n( $tsI )}</p>{/if}
 
 {if $tickets|count}
 <div class="a4-table-wrap"><table class="a4-table" id="ts-tickets">

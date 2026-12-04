@@ -38,6 +38,7 @@
                 <select class="a4-input" id="ts-category" name="TicketCategory">
                 {foreach $categories as $id => $label}<option value="{$id|wash}"{if $values.category|eq( $id )} selected="selected"{/if}>{$label|i18n( 'extension/ticketsystem' )|wash}</option>{/foreach}
                 </select>
+                {if $fields_any}<p class="a4-help">{'After changing the queue, use "Show the fields of this queue" below.'|i18n( 'extension/ticketsystem' )}</p>{/if}
             </div>
             <div class="a4-field">
                 <label for="ts-priority">{'Priority'|i18n( 'extension/ticketsystem' )}</label>
@@ -61,6 +62,7 @@
             {if is_set( $field_errors.body )}<p class="a4-field-error" id="ts-body-error">{$field_errors.body|i18n( 'extension/ticketsystem' )|wash}</p>{/if}
             <p class="a4-help">{'Never send passwords in a ticket.'|i18n( 'extension/ticketsystem' )}</p>
         </div>
+        {if $fields|count}{include uri='design:ticketsystem/parts/field_inputs.tpl' fields=$fields}{/if}
         {if and( is_set( $attach ), $attach.enabled )}
         <div class="a4-field a4-field-wide">
             <label for="ts-files">{'Attachments'|i18n( 'extension/ticketsystem' )}</label>
@@ -70,6 +72,7 @@
         {/if}
         <div class="a4-actions">
             <button type="submit" class="a4-btn a4-btn-primary" name="TicketCreate" value="1" id="ts-create">{'Open the ticket'|i18n( 'extension/ticketsystem' )}</button>
+            {if $fields_any}<button type="submit" class="a4-btn a4-btn-ghost" name="TicketFieldsRefresh" value="1" formnovalidate="formnovalidate" id="ts-fields-refresh">{'Show the fields of this queue'|i18n( 'extension/ticketsystem' )}</button>{/if}
             <a class="a4-btn a4-btn-ghost" href={'ticketsystem/list'|ezurl}><span class="a4-icon a4-bi-x-lg" aria-hidden="true"></span>{'Cancel'|i18n( 'extension/ticketsystem' )}</a>
         </div>
     </form>

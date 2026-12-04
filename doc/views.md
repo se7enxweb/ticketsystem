@@ -2,7 +2,7 @@
 
 | Address | Policy | What it does |
 |---|---|---|
-| `ticketsystem/list` | `read` | The tickets the user may read, newest activity first. View parameters: `(status)/open` (default: not resolved or closed), `(status)/done`, `(status)/all`; `(offset)/<n>`. Filters are view parameters, never GET parameters. |
+| `ticketsystem/list` | `read` | The tickets the user may read, newest activity first. View parameters: `(status)/open` (default: not resolved or closed), `(status)/done`, `(status)/all`; `(offset)/<n>`. Filters are view parameters, never GET parameters. Staff also have the filters of the searchable custom fields, `(cf_<identifier>)/<value>` ([custom-fields.md](custom-fields.md#filters-of-the-staff-list)). |
 | `ticketsystem/new` | `create` | The form of a new ticket: subject, category, priority, the site it is about (Katalyst), the message. `(subscription)/<id>` preselects the site when it is one of the account's own (anything else is ignored), for "Get help with this service". |
 | `ticketsystem/view/<number>` | `read` | One ticket with every post, oldest first, the reply form, the details and the status actions. A ticket the user may not read answers **404**, like a number that does not exist. `ticketsystem/view/<index id>` redirects to the number. |
 | `ticketsystem/import` | `manage` | The WHMCS import ([import-whmcs.md](import-whmcs.md)): the export's counts, a dry run, what was imported; upload an export (`TicketImportUpload`, file `ImportFile`) and run the import (`TicketImportRun`). Counts only. |
@@ -26,6 +26,8 @@ redirects (post/redirect/get) with a one-time message.
 | `TicketFollow`, `TicketUnfollow` | view | `read` | 1.2: follow the ticket by e-mail, or stop ([watchers.md](watchers.md)) |
 | `TicketCcAdd` (`TicketCcAddress`), `TicketCcRemove` (`TicketCcID`) | view | `reply` | 1.2: CC addresses |
 | `TicketWatchAdd` (`TicketWatcher`), `TicketWatchRemove` (`TicketWatcherID`) | view | `manage` | 1.2: staff watchers |
+| `TicketFieldsRefresh` | new | `create` | redraws the new ticket form with the custom fields of the chosen queue; opens nothing ([custom-fields.md](custom-fields.md)) |
+| `TicketFieldsSave` (`TicketField[<identifier>]`, `TicketFieldSent[<identifier>]`) | view | `reply` or `manage` | custom field values on the ticket; a value for a field the reader may not change is ignored ([custom-fields.md](custom-fields.md)) |
 | `TicketMerge` (`TicketMergeInto`), `TicketSplit` (`TicketSplitPosts[]`, `TicketSplitSubject`) | view | `manage` | 1.2: merge and split ([merge-split.md](merge-split.md)) |
 | `TicketTimeSpent`, `TicketTimeBillable`, `TicketTimeRemark` with `TicketReply` or `TicketNote`; `TicketTimeRemove` (`TicketTimeID`) | view | `manage` | 1.2: time tracking ([time-tracking.md](time-tracking.md)) |
 
@@ -63,7 +65,7 @@ Katalyst. The classic design `admin` is not served by this extension; it has no 
   Katalyst it stands next to Katalyst's own tab "Tickets", which reads the same tickets.
 - **The left menu**: menu.ini `[Leftmenu_ticketsystem]` drawn by `parts/ini_menu.tpl` with the groups Tickets and Manage, the current page marked (`design/admin4/templates/parts/ticketsystem/menu.tpl`). The lists (Not resolved, Needs a staff reply, Assigned
   to me, Unassigned, Urgent, Escalated, Resolved or closed, All tickets, New ticket), then the management pages
-  (Reports, Search, Canned replies, SLA and escalation (the board `ticketsystem/sla`), Satisfaction, Queues and categories, Mail, files and ratings; Import only
+  (Reports, Search, Canned replies, Custom fields, SLA and escalation (the board `ticketsystem/sla`), Satisfaction, Queues and categories, Mail, files and ratings; Import only
   when `[ImportSettings] Enabled=enabled`). Each list is a link with view parameters.
 - **The list**, top down: the page head, the status figures (each a link to the same filter with that status), the
   filter bar (it posts and is redirected to view parameters), the active filters as removable chips, the sortable
@@ -93,6 +95,7 @@ handler (`override/templates/edit_ticket.tpl`, `templates/ticketsystem/ticketsys
 | `ticketsystem/search` | `report` (customers: `read` with `[SearchSettings] Customers=enabled`) | the search with its filters ([search.md](search.md)) |
 | `ticketsystem/reports` | `report` | the figures of a period and queue, `(format)/csv` the export ([reports.md](reports.md)) |
 | `ticketsystem/canned` | `canned` | the canned replies and macros: list, `(edit)/new`, `(edit)/<id>` ([canned-replies.md](canned-replies.md)) |
+| `ticketsystem/fields` | `manage` to look, `fields` to change | the custom fields: list (with `(queue)/<category>`), `(edit)/new`, `(edit)/<id>` ([custom-fields.md](custom-fields.md)) |
 
 Each has a plain template in `design/standard/templates/ticketsystem/` and one for the administration in
 `design/admin4/templates/ticketsystem/`. Every filter form posts with the form token and is redirected to view

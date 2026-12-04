@@ -1,7 +1,8 @@
 {* ticketsystem/view/<number> (doc/views.md): one ticket, its posts oldest first, the reply form and the status actions.
    Input: $ticket (ticketsystemView::row), $posts (ticketsystemService::posts), $may_reply, $may_resolve, $may_reopen,
-   $is_staff, $staff_choices, $staff_default, $draft, $field_errors, $following, the form token, the frame's
-   variables. No inline CSS. *}
+   $is_staff, $staff_choices, $staff_default, $draft, $field_errors, $following, $fields (custom field values),
+   $field_form (rows of the fields the reader may change), $field_form_open, the form token, the frame's variables.
+   No inline CSS. *}
 {def $tsI = 'extension/ticketsystem'
      $last = $posts|count|dec}
 {include uri='design:ticketsystem/parts/open.tpl'}
@@ -146,6 +147,30 @@
     </form>
     {/if}
 </section>
+
+{if or( $fields|count, $field_form|count )}
+<section class="ktl-card ts-card" aria-labelledby="ts-fields-h" id="ts-fields">
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-fields-h"><span class="ts-icon ts-bi-pencil ktl-icon" aria-hidden="true"></span>{'Fields'|i18n( $tsI )}</h2></div>
+    {if $fields|count}
+    <dl class="ktl-facts is-compact ts-facts" id="ts-field-values">
+    {foreach $fields as $f}
+        <dt>{$f.name|wash}{if $f.staff_only} <span class="ktl-badge ts-badge">{'staff only'|i18n( $tsI )}</span>{/if}</dt>
+        <dd id="ts-cf-value-{$f.identifier|wash}">{if $f.empty}<span class="ktl-muted ts-muted">{'Not set'|i18n( $tsI )}</span>{elseif $f.type|eq( 'checkbox' )}{$f.display|i18n( $tsI )|wash}{elseif $f.type|eq( 'textarea' )}{$f.display|wash|nl2br}{else}{$f.display|wash}{/if}</dd>
+    {/foreach}
+    </dl>
+    {/if}
+    {if $field_form|count}
+    <details id="ts-fields-change"{if $field_form_open} open="open"{/if}>
+        <summary>{'Change the fields'|i18n( $tsI )}</summary>
+        <form class="ktl-form ts-form" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-fields-form">
+            <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
+            {include uri='design:ticketsystem/parts/field_inputs.tpl' fields=$field_form}
+            <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketFieldsSave" value="1" id="ts-fields-save"><span class="ts-icon ts-bi-check-lg" aria-hidden="true"></span> {'Save the fields'|i18n( $tsI )}</button></p>
+        </form>
+    </details>
+    {/if}
+</section>
+{/if}
 
 {if $is_staff}
 <section class="ktl-card ts-card" aria-labelledby="ts-work-h" id="ts-work">

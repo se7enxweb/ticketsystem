@@ -26,6 +26,7 @@
     'reports',    'Reports'|i18n( $tsI ),
     'search',     'Search'|i18n( $tsI ),
     'canned',     'Canned replies'|i18n( $tsI ),
+    'fields',     'Custom fields'|i18n( $tsI ),
     'sla',        'SLA and escalation'|i18n( $tsI ),
     'satisfaction', 'Satisfaction'|i18n( $tsI ),
     'time',       'Time'|i18n( $tsI ),

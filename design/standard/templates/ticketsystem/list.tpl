@@ -18,6 +18,7 @@
     <a class="ktl-tab ts-tab{if $tab|eq( 'done' )} is-current{/if}" href={'ticketsystem/list/(status)/done'|ezurl}{if $tab|eq( 'done' )} aria-current="page"{/if}>{'Solved and closed'|i18n( $tsI )} <span class="ktl-badge ts-badge">{$counts.done}</span></a>
     <a class="ktl-tab ts-tab{if $tab|eq( 'all' )} is-current{/if}" href={'ticketsystem/list/(status)/all'|ezurl}{if $tab|eq( 'all' )} aria-current="page"{/if}>{'All'|i18n( $tsI )} <span class="ktl-badge ts-badge">{$counts.all}</span></a>
 </nav>
+{if first_set( $truncated, false )}<p class="ktl-muted ts-muted" id="ts-filter-cut">{'The field filter matched more tickets than can be listed; only the newest are shown.'|i18n( $tsI )}</p>{/if}
 
 {if $tickets|count|eq( 0 )}
 <section class="ktl-card ktl-empty ts-card ts-empty" id="ts-empty">

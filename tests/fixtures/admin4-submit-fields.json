@@ -26,6 +26,41 @@
         ],
         "button": []
     },
+    "ticketsystem/fields.tpl": {
+        "submit": [
+            {
+                "name": "FieldSave",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "FieldFilter",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "FieldRestore",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "FieldRetire",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "FieldDelete",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
     "ticketsystem/import.tpl": {
         "submit": [
             {
@@ -71,6 +106,12 @@
                 "value": "1",
                 "form": "",
                 "disabled": false
+            },
+            {
+                "name": "TicketFieldsRefresh",
+                "value": "1",
+                "form": "",
+                "disabled": false
             }
         ],
         "button": []
@@ -88,6 +129,10 @@
         "button": []
     },
     "ticketsystem/parts/event.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/field_inputs.tpl": {
         "submit": [],
         "button": []
     },
@@ -178,6 +223,12 @@
             },
             {
                 "name": "TicketReopen",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketFieldsSave",
                 "value": "1",
                 "form": "",
                 "disabled": false

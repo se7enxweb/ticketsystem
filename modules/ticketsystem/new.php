@@ -3,6 +3,8 @@
  * ticketsystem/new: opens a ticket. POST TicketCreate with the form token, TicketSubject, TicketBody, TicketCategory,
  * TicketPriority, files TicketFiles[] ([AttachmentSettings]) and, with Katalyst, TicketSubscription (one of the
  * account's own sites; anything else is ignored).
+ * Custom fields of the chosen queue: TicketField[<identifier>] with TicketFieldSent[<identifier>] for every field shown;
+ * the button TicketFieldsRefresh redraws the form for another queue and opens nothing.
  * Post/redirect/get to the new ticket.
  *
  * 1.2, staff (ticketsystem/manage): a ticket for a customer (doc/staff-opened-tickets.md). The view parameters
@@ -33,7 +35,8 @@ $isStaff = $access->isStaff();
 $for = array( 'user' => isset( $Params['UserParameters']['user'] ) ? (string)$Params['UserParameters']['user'] : '',
               'customer' => isset( $Params['UserParameters']['customer'] ) && ctype_digit( (string)$Params['UserParameters']['customer'] ) ? (int)$Params['UserParameters']['customer'] : 0,
               'notify' => true, 'label' => '' );
-if ( $isStaff && $http->hasPostVariable( 'TicketCreate' ) )
+$posting = $http->hasPostVariable( 'TicketCreate' ) || $http->hasPostVariable( 'TicketFieldsRefresh' );
+if ( $isStaff && $posting )
 {
     $for['user'] = trim( (string)$http->postVariable( 'TicketForUser', '' ) );
     $for['customer'] = (int)$http->postVariable( 'TicketForCustomer', 0 );
@@ -72,7 +75,8 @@ foreach ( $sites as $s )
     if ( $wanted > 0 && $s['id'] === $wanted )
         $values['subscription_id'] = $wanted;
 
-if ( $http->hasPostVariable( 'TicketCreate' ) )
+$postedFields = array();
+if ( $posting )
 {
     $values = array(
         'subject' => (string)$http->postVariable( 'TicketSubject', '' ),
@@ -81,15 +85,23 @@ if ( $http->hasPostVariable( 'TicketCreate' ) )
         'priority' => (string)$http->postVariable( 'TicketPriority', '' ),
         'subscription_id' => (int)$http->postVariable( 'TicketSubscription', 0 ),
     );
+    $postedFields = (array)$http->postVariable( 'TicketField', array() );
     if ( !ticketsystemFormToken::valid( $http->postVariable( ticketsystemFormToken::FIELD, '' ) ) )
         $errors[] = 'The form had expired. Nothing was sent; please send it again.';
-    else
+    else if ( $http->hasPostVariable( 'TicketCreate' )
+              && ( new ticketsystemFields( $access, $settings ) )->notShown( $values['category'], array_map( 'strval', array_keys( (array)$http->postVariable( 'TicketFieldSent', array() ) ) ) ) )
+    {
+        // the form was drawn for another queue: redraw it with the chosen queue's fields, like TicketFieldsRefresh
+        $errors[] = 'The chosen queue has fields of its own. Please fill them in and send the form again.';
+    }
+    else if ( $http->hasPostVariable( 'TicketCreate' ) )
     {
         list( $upload, $uploadErrors ) = ( new ticketsystemFiles( $settings ) )->fromUpload( 'TicketFiles' );
         $service = new ticketsystemService( $access, $settings );
+        $fieldInput = array( 'fields' => $postedFields, 'fields_sent' => array_map( 'strval', array_keys( (array)$http->postVariable( 'TicketFieldSent', array() ) ) ) );
         $r = $uploadErrors ? array( 'ok' => false, 'message' => 'Please check the files.', 'errors' => $uploadErrors )
-                           : ( $forCustomer ? $service->openFor( $values + array( 'files' => $upload, 'user' => $for['user'], 'customer' => $for['customer'], 'notify' => $for['notify'] ) )
-                                            : $service->open( $values + array( 'files' => $upload ) ) );
+                           : ( $forCustomer ? $service->openFor( $values + array( 'files' => $upload, 'user' => $for['user'], 'customer' => $for['customer'], 'notify' => $for['notify'] ) + $fieldInput )
+                                            : $service->open( $values + array( 'files' => $upload ) + $fieldInput ) );
         if ( $r['ok'] )
         {
             ticketsystemView::flash( array( $r['message'] ) );
@@ -104,6 +116,8 @@ if ( $http->hasPostVariable( 'TicketCreate' ) )
 
 $Result = ticketsystemView::render( $user, 'tickets', 'new', array(
     'values' => $values, 'ts_errors' => $errors, 'field_errors' => $fieldErrors,
+    'fields_any' => (bool)ticketsystemField::all(),
+    'fields' => ( new ticketsystemFields( $access, $settings ) )->formRows( isset( $settings->categories()[$values['category']] ) ? $values['category'] : $settings->defaultCategory(), $postedFields, null, $fieldErrors ),
     'categories' => $settings->categories(), 'priorities' => $settings->priorities(), 'sites' => $sites,
     'attach' => ( new ticketsystemFiles( $settings ) )->formInfo(),
     'is_staff' => $isStaff, 'for' => $for, 'for_customer' => $forCustomer,

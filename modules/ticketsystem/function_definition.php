@@ -10,6 +10,12 @@
  *   fetch( 'ticketsystem', 'canned_replies', hash( 'queue', 'billing' ) )
  *       result: the canned replies the user may use (id, title, shared, category, set_status, set_priority, assign_self)
  *
+ * Custom fields (doc/custom-fields.md):
+ *
+ *   fetch( 'ticketsystem', 'fields', hash( 'queue', 'billing' ) )         the field definitions the user may see ('' = all queues)
+ *   fetch( 'ticketsystem', 'ticket_fields', hash( 'ticket_id', <id> ) )  the visible values of a ticket the user may read
+ *   (the rows of 'search' carry the same values as `fields`, and its filter takes cf_<identifier> keys)
+ *
  * SLA and ratings (doc/sla.md, doc/csat.md):
  *
  *   fetch( 'ticketsystem', 'sla', hash( 'ticket_id', <id> ) )            the SLA state of a ticket (staff: both targets and
@@ -53,6 +59,21 @@ $FunctionList['canned_replies'] = array(
     'parameter_type' => 'standard',
     'parameters' => array(
         array( 'name' => 'queue', 'type' => 'string', 'required' => false, 'default' => '' ) ) );
+
+$FunctionList['fields'] = array(
+    'name' => 'fields',
+    'operation_types' => array( 'read' ),
+    'call_method' => array( 'class' => 'ticketsystemFunctionCollection', 'method' => 'fields' ),
+    'parameter_type' => 'standard',
+    'parameters' => array(
+        array( 'name' => 'queue', 'type' => 'string', 'required' => false, 'default' => '' ) ) );
+$FunctionList['ticket_fields'] = array(
+    'name' => 'ticket_fields',
+    'operation_types' => array( 'read' ),
+    'call_method' => array( 'class' => 'ticketsystemFunctionCollection', 'method' => 'ticketFields' ),
+    'parameter_type' => 'standard',
+    'parameters' => array(
+        array( 'name' => 'ticket_id', 'type' => 'integer', 'required' => true ) ) );
 
 // SLA and ratings
 $tsCall = function ( $method ) {

@@ -10,6 +10,7 @@
 | `manage` | none | staff: posts count as support posts, any status can be set |
 | `report` | none | staff: reports, the CSV export and the search, within the read scope ([reports.md](reports.md), [search.md](search.md)) |
 | `canned` | CannedScope: 1 Personal, 2 Shared | keeping canned replies: one's own (Personal), the team's (Shared); none: both ([canned-replies.md](canned-replies.md)) |
+| `fields` | none | creating, changing, retiring and deleting custom field definitions on `ticketsystem/fields`; looking at them needs `manage` ([custom-fields.md](custom-fields.md)) |
 | `use`, `deligate` | none | the functions of ticketsystem 1.x, kept for existing roles (`use`: `ticketsystem/tickets`) |
 
 A policy without a limitation means All. **Own** reaches the tickets the user opened; **Account** also every ticket
@@ -55,7 +56,7 @@ A role whose policies differ is completed (missing policies added); nothing else
 - The top menu tab "TicketSystem" and its left menu are shown to users with `ticketsystem/manage` (menu.ini
   `[Topmenu_ticketsystem] PolicyList[]`); the role "Ticket Support" of the Technical Support Group has it. A menu
   policy cannot test a limitation, so staff who only read with Scope All open `ticketsystem/list` directly.
-- In the left menu the lists need `manage`; Reports and Search need `report`; Canned replies, SLA, queues, mail and
+- In the left menu the lists need `manage`; Reports and Search need `report`; Canned replies, Custom fields, SLA, queues, mail and
   import need `manage`. Every page checks its policy again itself.
 
 ## Staff pages, notes and exports

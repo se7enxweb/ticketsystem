@@ -18,6 +18,8 @@
  *   (TicketMergeInto: the number of the ticket that stays), TicketSplit (TicketSplitPosts[]: reply object ids,
  *   TicketSplitSubject), TicketTimeRemove (TicketTimeID); with TicketReply and TicketNote: TicketTimeSpent (45, 1:30,
  *   1h 30m), TicketTimeBillable (1/0, TicketTimeBillableSent marks the checkbox as sent), TicketTimeRemark.
+ * Custom fields: TicketFieldsSave (TicketField[<identifier>], TicketFieldSent[<identifier>] for every field shown)
+ * saves the fields the user may change on this ticket; a value for any other field is ignored.
  * A merged ticket redirects to the ticket it was merged into.
  *
  * @copyright Copyright (C) 2026 7x. All rights reserved.
@@ -59,6 +61,8 @@ $files = new ticketsystemFiles( $settings );
 $watch = new ticketsystemWatch( $access, $settings );
 $time = new ticketsystemTime( $settings );
 $merge = new ticketsystemMerge( $access, $settings );
+$customFields = new ticketsystemFields( $access, $settings );
+$postedFields = array();
 $timeDraft = array( 'spent' => '', 'billable' => null, 'remark' => '' );
 // the time typed with a reply or a note (staff): array( error, minutes, billable or null for the default )
 $timeInput = function () use ( $http, $time, &$timeDraft, &$isStaff ) {
@@ -143,6 +147,16 @@ if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST
             $errors = $fieldErrors ? array() : array( $r['message'] );
         }
     }
+    else if ( $http->hasPostVariable( 'TicketFieldsSave' ) )
+    {
+        $postedFields = (array)$http->postVariable( 'TicketField', array() );
+        $r = $customFields->save( $ticket, $postedFields, array_keys( (array)$http->postVariable( 'TicketFieldSent', array() ) ) );
+        if ( $r['ok'] || !$r['errors'] )
+            return $done( $r, '#ts-fields' );
+        // keep the posted values in the form next to their messages
+        $fieldErrors = $r['errors'];
+        $errors[] = $r['message'];
+    }
     else if ( $http->hasPostVariable( 'TicketRate' ) )
         return $done( $service->rate( $ticket, (int)$http->postVariable( 'TicketRating', 0 ), (string)$http->postVariable( 'TicketRatingComment', '' ) ), '#ts-rate' );
     else if ( $http->hasPostVariable( 'TicketClaim' ) )
@@ -218,6 +232,8 @@ $attachments = ticketsystemFiles::byPost( $service->attachments( $ticket ) );
 // without the script the "Insert the text" button does it on the server)
 $canned = $isStaff ? $service->cannedChoices( $ticket ) : array();
 $opener = eZContentObject::fetch( (int)$ticket->attribute( 'opener_id' ) );
+$fieldForm = $customFields->editableFields( (string)$ticket->attribute( 'category' ), $ticket )
+    ? $customFields->formRows( (string)$ticket->attribute( 'category' ), $postedFields, $ticket, $fieldErrors ) : array();
 
 $Result = ticketsystemView::render( $user, 'tickets', 'view', array(
     'ticket' => $row,
@@ -248,6 +264,10 @@ $Result = ticketsystemView::render( $user, 'tickets', 'view', array(
     'note_draft' => $noteDraft,
     'ts_errors' => $errors,
     'field_errors' => $fieldErrors,
+    // custom fields: the values the reader may see, and the form of those the reader may change
+    'fields' => $customFields->ticketValues( $ticket ),
+    'field_form' => $fieldForm,
+    'field_form_open' => (bool)preg_grep( '/^cf_/', array_map( 'strval', array_keys( $fieldErrors ) ) ),
     'following' => in_array( (int)$ticket->attribute( 'node_id' ), array_map( 'intval', (array)eZSubtreeNotificationRule::fetchNodesForUserID( $access->userId(), false ) ), true ),
     // 1.2: watchers (staff), CC (readers), time (staff), merge and split (staff)
     'watchers' => $watch->watchers( $ticket ),

@@ -334,7 +334,7 @@ class ticketsystemReport
      * The filter of the search from view parameters (pure): only known names and allowed values are kept.
      *
      * @param array $spec ticketsystemDesk::listSpec()
-     * @return array q, number, status, priority, category, assignee, account, customer, from, to (only the given ones)
+     * @return array q, number, status, priority, category, assignee, account, customer, from, to and cf_<identifier> (only the given ones)
      */
     public static function searchFilter( array $params, array $spec )
     {
@@ -344,6 +344,10 @@ class ticketsystemReport
             $p['category'] = $p['queue'];
         $deskSpec = $spec;
         $deskSpec['filters'] = array_intersect_key( $spec['filters'], array_flip( array( 'q', 'status', 'priority', 'category', 'assignee', 'account', 'sla', 'reply' ) ) );
+        // custom field filters: only the ones the reader's spec has (customers' has no staff-only field)
+        foreach ( $spec['filters'] as $name => $def )
+            if ( strncmp( (string)$name, 'cf_', 3 ) === 0 )
+                $deskSpec['filters'][$name] = $def;
         $f = ticketsystemDesk::filter( $p, $deskSpec );
         $out = $f['filter'];
         $text = function ( $k, $max ) use ( $params ) {
@@ -425,6 +429,9 @@ class ticketsystemReport
         foreach ( $names as $k )
             if ( isset( $filter[$k] ) && (string)$filter[$k] !== '' )
                 $out .= '/(' . ( $k === 'category' ? 'queue' : $k ) . ')/' . rawurlencode( str_replace( array( '/', '\\' ), ' ', (string)$filter[$k] ) );
+        foreach ( $filter as $k => $v )
+            if ( preg_match( '/^cf_[a-z][a-z0-9_]{0,28}$/D', (string)$k ) && (string)$v !== '' )
+                $out .= '/(' . $k . ')/' . rawurlencode( str_replace( array( '/', '\\' ), ' ', (string)$v ) );
         if ( (int)$offset > 0 )
             $out .= '/(offset)/' . (int)$offset;
         return $out;
@@ -571,16 +578,22 @@ class ticketsystemReport
         $set = $this->settings->statusSet();
         $cats = $this->settings->categories();
         $prios = $this->settings->priorities();
-        $out = "\xEF\xBB\xBF" . self::csvLine( array( 'number', 'subject', 'account', 'status', 'queue', 'priority', 'assignee', 'created',
+        $fields = new ticketsystemFields( $this->access, $this->settings );
+        $out = "\xEF\xBB\xBF" . self::csvLine( array_merge( array( 'number', 'subject', 'account', 'status', 'queue', 'priority', 'assignee', 'created',
                                                        'first_response_minutes', 'resolved', 'resolution_hours', 'sla_level', 'escalation',
-                                                       'breached', 'rating', 'posts', 'source' ) );
+                                                       'breached', 'rating', 'posts', 'source' ), $fields->csvHeaders() ) );
         $names = array();
         $parts = $this->scopeParts( $queue );
         if ( $parts === null )
             return $out;
         $parts[] = 'created >= ' . (int)$from;
         $parts[] = 'created < ' . (int)$to;
-        foreach ( self::rows( implode( ' AND ', $parts ), $this->maxRows() ) as $r )
+        $rows = self::rows( implode( ' AND ', $parts ), $this->maxRows() );
+        $queues = array();
+        foreach ( $rows as $r )
+            $queues[(int)$r['id']] = (string)$r['category'];
+        $custom = $fields->csvCells( $queues );
+        foreach ( $rows as $r )
         {
             $aid = (int)$r['assignee_id'];
             if ( $aid && !isset( $names[$aid] ) )
@@ -589,7 +602,7 @@ class ticketsystemReport
                 $names[$aid] = $o ? (string)$o->attribute( 'name' ) : '#' . $aid;
             }
             $solved = self::solvedAt( $r );
-            $out .= self::csvLine( array( $r['number'], $r['subject'], ticketsystemAccount::label( $r['account_key'] ), $set->label( $r['status'] ),
+            $out .= self::csvLine( array_merge( array( $r['number'], $r['subject'], ticketsystemAccount::label( $r['account_key'] ), $set->label( $r['status'] ),
                                           isset( $cats[$r['category']] ) ? $cats[$r['category']] : $r['category'],
                                           isset( $prios[$r['priority']] ) ? $prios[$r['priority']] : $r['priority'], $aid ? $names[$aid] : '',
                                           date( 'c', (int)$r['created'] ),
@@ -597,7 +610,7 @@ class ticketsystemReport
                                           $solved ? date( 'c', $solved ) : '',
                                           $solved ? round( max( 0, $solved - (int)$r['created'] ) / 3600, 1 ) : '',
                                           $r['sla_level'], (int)$r['escalation'], (int)$r['breached'], (int)$r['rating'] ?: '', (int)$r['post_count'],
-                                          $r['source'] ) );
+                                          $r['source'] ), isset( $custom[(int)$r['id']] ) ? $custom[(int)$r['id']] : array() ) );
         }
         return $out;
     }
@@ -671,6 +684,9 @@ class ticketsystemReport
             $keys = array_map( function ( $id ) use ( $quote ) { return $quote( 'user:' . $id ); }, $users );
             $parts[] = $users ? '(' . self::inList( 'opener_id', $users ) . ' OR account_key IN (' . implode( ',', array_slice( $keys, 0, self::IN_CHUNK ) ) . '))' : '0=1';
         }
+        // field filters: a key the reader has no filter for adds nothing
+        foreach ( ( new ticketsystemFields( $this->access, $this->settings ) )->filterConditions( $filter ) as $c )
+            $parts[] = $c;
         if ( $plan['number'] !== '' )
             $parts[] = 'number = ' . $quote( $plan['number'] );
         $noteIds = array();
@@ -682,12 +698,13 @@ class ticketsystemReport
             if ( $plan['search_notes'] && $isStaff )
                 $noteIds = self::textMatches( 'ticketsystem_note', $plan['like'], $max );
             $or = array( 'LOWER(subject) LIKE ' . $quote( $plan['like'] ) );
-            $ids = array_keys( $postIds + $noteIds );
+            $fieldIds = ( new ticketsystemFields( $this->access, $this->settings ) )->textMatches( $plan['like'], $max );
+            $ids = array_keys( $postIds + $noteIds + $fieldIds );
             if ( $ids )
                 $or[] = self::inList( 'id', $ids );
             $parts[] = '(' . implode( ' OR ', $or ) . ')';
             // a ticket counts as found "in a note" only when neither its subject nor a post matched
-            foreach ( array_keys( $postIds ) as $id )
+            foreach ( array_keys( $postIds + $fieldIds ) as $id )
                 unset( $noteIds[$id] );
         }
         $where = $parts ? implode( ' AND ', $parts ) : '1=1';

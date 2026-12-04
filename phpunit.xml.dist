@@ -3,6 +3,7 @@
     <testsuites>
         <testsuite name="ticketsystem">
             <directory>tests</directory>
+            <exclude>tests/database</exclude>
         </testsuite>
     </testsuites>
 </phpunit>

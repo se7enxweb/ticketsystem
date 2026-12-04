@@ -1,7 +1,7 @@
 {* ticketsystem/search (doc/search.md): the search form and its results; the administration has its own (design admin4).
    Input: $q, $filter (q, number, status, priority, category, assignee, customer, account, from, to), $searched, $tickets
-   (ticketsystemView::deskRow + in_note), $total, $offset, $limit, $is_staff, $searches_notes, $status_choices (id,
-   label), $priorities, $categories, $staff (id => name), $pager_prev, $pager_next, the form token. The form posts and
+   (ticketsystemView::deskRow + in_note), $total, $offset, $limit, $is_staff, $searches_notes, $field_filters (id, name,
+   label, type, choices, staff, value), $status_choices (id, label), $priorities, $categories, $staff (id => name), $pager_prev, $pager_next, the form token. The form posts and
    is redirected to view parameters. No inline CSS. *}
 {def $tsI = 'extension/ticketsystem'}
 {include uri='design:ticketsystem/parts/open.tpl'}
@@ -38,6 +38,27 @@
             <input class="ktl-input ts-input" type="date" id="ts-search-from" name="SearchFrom" value="{$filter.from|wash}" /></div>
         <div class="ktl-field ts-field"><label for="ts-search-to">{'Opened until'|i18n( $tsI )}</label>
             <input class="ktl-input ts-input" type="date" id="ts-search-to" name="SearchTo" value="{$filter.to|wash}" /></div>
+        {foreach first_set( $field_filters, array() ) as $tsFF}
+        <div class="ktl-field ts-field"><label for="{$tsFF.id|wash}">{$tsFF.label|wash}</label>
+            {if or( $tsFF.type|eq( 'choice' ), $tsFF.type|eq( 'multichoice' ) )}
+            <select class="ktl-input ts-input" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}"><option value="">{'Any'|i18n( $tsI )}</option>
+            {foreach $tsFF.choices as $tsK => $tsL}<option value="{$tsK|wash}"{if $tsFF.value|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
+            </select>
+            {elseif $tsFF.type|eq( 'user' )}
+            <select class="ktl-input ts-input" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}"><option value="">{'Anyone'|i18n( $tsI )}</option>
+                <option value="me"{if $tsFF.value|eq( 'me' )} selected="selected"{/if}>{'Me'|i18n( $tsI )}</option>
+            {foreach $tsFF.staff as $tsK => $tsL}<option value="{$tsK|wash}"{if $tsFF.value|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
+            </select>
+            {elseif $tsFF.type|eq( 'checkbox' )}
+            <select class="ktl-input ts-input" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}"><option value="">{'Any'|i18n( $tsI )}</option>
+                <option value="1"{if $tsFF.value|eq( '1' )} selected="selected"{/if}>{'Yes'|i18n( $tsI )}</option>
+                <option value="0"{if $tsFF.value|eq( '0' )} selected="selected"{/if}>{'No'|i18n( $tsI )}</option>
+            </select>
+            {else}
+            <input class="ktl-input ts-input" type="text" id="{$tsFF.id|wash}" name="{$tsFF.name|wash}" value="{$tsFF.value|wash}" maxlength="100"{if or( $tsFF.type|eq( 'number' ), $tsFF.type|eq( 'date' ) )} placeholder="{'a value or from..to'|i18n( $tsI )|wash}"{/if} />
+            {/if}
+        </div>
+        {/foreach}
     </div>
     <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn is-primary ts-btn is-primary" name="SearchRun" value="1" id="ts-search-run">{'Search'|i18n( $tsI )}</button>
         {if $searched}<button type="submit" class="ktl-btn is-ghost ts-btn is-ghost" name="SearchReset" value="1">{'Clear'|i18n( $tsI )}</button>{/if}</p>

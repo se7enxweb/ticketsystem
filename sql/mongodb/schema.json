@@ -372,6 +372,62 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "ticketsystem_field",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "identifier": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_field_ident",
+                        "unique": true
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ticketsystem_field_value",
+            "indexes": [
+                {
+                    "keys": {
+                        "id": 1
+                    },
+                    "options": {
+                        "name": "PRIMARY",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "ticket_id": 1,
+                        "field_id": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_fvalue_unique",
+                        "unique": true
+                    }
+                },
+                {
+                    "keys": {
+                        "field_id": 1,
+                        "value_int": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_fvalue_field"
+                    }
+                }
+            ]
         }
     ]
 }

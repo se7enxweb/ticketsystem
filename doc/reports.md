@@ -51,7 +51,13 @@ Every part counts at most `[ReportSettings] MaxRows` tickets; a period with more
 the reader's scope, with the same policy as the page.
 
 Columns: number, subject, account, status, queue, priority, assignee, created, first_response_minutes, resolved,
-resolution_hours, sla_level, escalation, breached, rating, posts, source.
+resolution_hours, sla_level, escalation, breached, rating, posts, source, then one column `cf_<identifier>` for every
+custom field that is not retired (see `custom-fields.md`), in the order of the definitions.
+
+- A custom field column holds the value as the ticket shows it (a choice as its label, a number as a number without trailing zeros, a
+  checkbox as 1 or 0), empty where the ticket has no value or the field does not apply to its queue.
+- Staff-only fields have a column only for readers with the `manage` function; for anyone else neither the column nor
+  its values are in the file.
 
 - **Never** the text of a post, never an internal note, never a rating comment.
 - **Formula injection** is guarded: a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (also
@@ -61,7 +67,7 @@ resolution_hours, sla_level, escalation, breached, rating, posts, source.
   removed. Written by `ticketsystemReport::csvLine()`, not `fputcsv()`.
 - Sent with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
 
-The export contains customer names (the account column): it is for staff, like the page.
+The export contains customer names (the account column): it is for readers with the `report` function, like the page.
 
 ## How it runs on every database
 

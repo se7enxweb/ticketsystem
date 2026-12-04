@@ -1,4 +1,4 @@
-{* ticketsystem/view/<number> in the administration (design admin4, doc/views.md): the ticket's details and the staff's
+{* ticketsystem/view/<number> in the administration (design admin4, doc/views.md): the ticket's details, its custom fields, the staff's
    work on it (assign or claim, priority, queue, escalation, SLA), the conversation with its files, the internal notes
    (staff only, never shown to customers), the reply with canned replies, the rating and the history.
    Input: see modules/ticketsystem/view.php. Only shared admin components (.a4-*) and .a4-ticketsystem-post; no
@@ -46,6 +46,36 @@
     </div>
     {/if}
 </section>
+
+{if or( $fields|count, $field_form|count )}
+<section class="a4-card" aria-labelledby="ts-a4-fields-h" id="ts-fields">
+    <div class="a4-card-head"><h2 class="a4-card-title a4-h3" id="ts-a4-fields-h">{'Fields'|i18n( $tsI )}</h2></div>
+    <div class="a4-card-body a4-stack">
+    {if $fields|count}
+    <dl class="a4-facts is-rows" id="ts-field-values">
+    {foreach $fields as $f}
+        <div><dt>{$f.name|wash}{if $f.staff_only} <span class="a4-badge is-warn">{'staff only'|i18n( $tsI )}</span>{/if}</dt>
+            <dd id="ts-cf-value-{$f.identifier|wash}">{if $f.empty}<span class="a4-muted">{'Not set'|i18n( $tsI )}</span>{elseif $f.type|eq( 'checkbox' )}{$f.display|i18n( $tsI )|wash}{elseif $f.type|eq( 'textarea' )}{$f.display|wash|nl2br}{else}{$f.display|wash}{/if}</dd></div>
+    {/foreach}
+    </dl>
+    {/if}
+    {if $field_form|count}
+    <details class="a4-fold" id="ts-fields-change"{if $field_form_open} open="open"{/if}>
+        <summary>{'Change the fields'|i18n( $tsI )}</summary>
+        <div class="a4-fold-body">
+        <form class="a4-form is-wide" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-fields-form">
+            <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
+            {include uri='design:ticketsystem/parts/field_inputs.tpl' fields=$field_form}
+            <div class="a4-actions">
+                <button type="submit" class="a4-btn a4-btn-primary" name="TicketFieldsSave" value="1" id="ts-fields-save"><span class="a4-icon a4-bi-floppy" aria-hidden="true"></span>{'Save the fields'|i18n( $tsI )}</button>
+            </div>
+        </form>
+        </div>
+    </details>
+    {/if}
+    </div>
+</section>
+{/if}
 
 {if $is_staff}
 <section class="a4-card" aria-labelledby="ts-a4-work-h" id="ts-work">

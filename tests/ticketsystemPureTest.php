@@ -84,4 +84,20 @@ class ticketsystemPureTest extends TestCase
         $this->assertStringContainsString( 'copy of your own message', $c['text'] );
         $this->assertCount( 3, $c['body'][1] );
     }
+
+    public function testMailContentListsFields()
+    {
+        $d = array( 'number' => '7X-2026-00001', 'subject' => 'Help', 'status' => 'Open', 'category' => '',
+            'priority' => 'High', 'author' => 'Ann', 'author_is_staff' => true, 'is_opening' => false, 'own_copy' => false,
+            'paragraphs' => array( 'One' ), 'url' => 'https://x.invalid/t', 'brand' => '7x' );
+        $c = ticketsystemMailer::content( $d + array( 'fields' => array( array( 'label' => 'Order number', 'value' => 'A-1' ) ) ) );
+        $this->assertStringContainsString( 'Order number: A-1', $c['text'] );
+        $this->assertSame( array( 'label' => 'Order number', 'value' => 'A-1' ), end( $c['rows'] ) );
+        $this->assertSame( 'Priority', $c['rows'][count( $c['rows'] ) - 2]['label'] );
+        $this->assertSame( array( 'label' => 'Order number', 'value' => 'A-1' ), $c['fields'][0] );
+        // without fields nothing is added
+        $plain = ticketsystemMailer::content( $d );
+        $this->assertSame( 'Priority', end( $plain['rows'] )['label'] );
+        $this->assertSame( array(), $plain['fields'] );
+    }
 }

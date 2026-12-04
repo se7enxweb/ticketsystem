@@ -46,6 +46,10 @@ PHP 8.0 to 8.5, and it was cleaned up, re-documented and extended.
 - **Projects** (1.3): a ticket can belong to a project that another extension knows (a project board); the project
   numbers its tickets with its own prefix (EXP-123) and the policy limitation Scope "Project" shares them with the
   project's people ([doc/projects.md](doc/projects.md)).
+- **Custom fields** (1.4): per queue, typed fields (text, number, date, choices and more) on the ticket form and the
+  ticket, with an option for fields only staff see and fill; they are copied by merge and split, filtered in the
+  staff list, searched, fetched, exported and available in mails and canned replies
+  ([doc/custom-fields.md](doc/custom-fields.md)).
 - **Every database of the kernel** (1.1): MySQL/MariaDB, PostgreSQL, SQLite, Oracle and MongoDB, from one schema
   definition; the installer also upgrades the tables of an older release.
 - **Mobile-first views**, light and dark, with no inline CSS; inside the Katalyst customer console they use its
@@ -100,6 +104,7 @@ Then activate the extension and run the installer; see [doc/install.md](doc/inst
 | Search | [doc/search.md](doc/search.md) |
 | Reports and the CSV export | [doc/reports.md](doc/reports.md) |
 | Canned replies and macros | [doc/canned-replies.md](doc/canned-replies.md) |
+| Custom fields | [doc/custom-fields.md](doc/custom-fields.md) |
 | Merge and split | [doc/merge-split.md](doc/merge-split.md) |
 | Followers, watchers and CC | [doc/watchers.md](doc/watchers.md) |
 | Time tracking | [doc/time-tracking.md](doc/time-tracking.md) |

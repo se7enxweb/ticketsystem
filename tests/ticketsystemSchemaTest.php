@@ -119,6 +119,22 @@ class ticketsystemSchemaTest extends TestCase
         $this->assertSame( ticketsystemSchema::definition(), array_diff_key( $schema, array( '_info' => 1 ) ), 'share/db_schema.dba is current' );
     }
 
+    public function testCustomFieldTables()
+    {
+        $this->assertContains( 'ticketsystem_field', ticketsystemSchema::TABLES );
+        $this->assertContains( 'ticketsystem_field_value', ticketsystemSchema::TABLES );
+        $def = ticketsystemSchema::definition();
+        $field = $def['ticketsystem_field'];
+        $this->assertSame( array( 'varchar', 29 ), array( $field['fields']['identifier']['type'], $field['fields']['identifier']['length'] ) );
+        $this->assertSame( array( 'type' => 'unique', 'fields' => array( 'identifier' ) ), $field['indexes']['ticketsystem_field_ident'] );
+        $value = $def['ticketsystem_field_value'];
+        $this->assertSame( 'longtext', $value['fields']['value_text']['type'] );
+        $this->assertSame( array( 'varchar', 255 ), array( $value['fields']['value_search']['type'], $value['fields']['value_search']['length'] ) );
+        $this->assertSame( 'int', $value['fields']['value_int']['type'] );
+        $this->assertSame( array( 'type' => 'unique', 'fields' => array( 'ticket_id', 'field_id' ) ), $value['indexes']['ticketsystem_fvalue_unique'] );
+        $this->assertSame( array( 'type' => 'non-unique', 'fields' => array( 'field_id', 'value_int' ) ), $value['indexes']['ticketsystem_fvalue_field'] );
+    }
+
     public function testAddColumnOnPostgresqlFillsExistingRows()
     {
         $pg = "ALTER TABLE ticketsystem_ticket ADD COLUMN merged_into integer;\nALTER TABLE ticketsystem_ticket ALTER merged_into SET DEFAULT 0 ;\nALTER TABLE ticketsystem_ticket ALTER merged_into SET NOT NULL \n";

@@ -8,6 +8,12 @@ Every post is mailed: the opening post and every reply, staff's and the customer
 - **What**: one mail per reader (nobody sees another reader's address), `multipart/alternative`: a text part and an
   HTML part in the kernel's mail layout (`design:mail/layout.tpl`), both with the **full post**, the ticket's number,
   subject, status, category and priority, and a link to the ticket. The poster's copy says it is their own message.
+- **Custom fields**: below the priority, one row per custom field ([custom-fields.md](custom-fields.md)) that has a
+  value on the ticket and applies to its queue (retired fields are left out). Values of **staff-only** fields are
+  only in the mails to readers who may manage tickets (`ticketsystem/manage`) and are not of the ticket's account;
+  the customer's mail, the copies to CC addresses and the mails to `StaffRecipients[]` addresses get the other
+  fields alone. The rows are in the template variable `mail_rows` with the other details, and on their own in
+  `ticket_fields` (a list of `label`/`value`) for sites with their own mail layout.
 - **Subject**: `[7X-2026-00042] <subject>`, replies `Re: [7X-2026-00042] <subject>`.
 - **Threading**: `Message-ID` per post (per post and reader with reply by e-mail on: it carries the signed reference
   of the ticket and the reader), `References` and `In-Reply-To` to the ticket, `X-Ticket-Number`.

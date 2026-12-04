@@ -54,6 +54,7 @@ GroupLinks_manage[]
 GroupLinks_manage[]=reports
 GroupLinks_manage[]=search
 GroupLinks_manage[]=canned
+GroupLinks_manage[]=fields
 GroupLinks_manage[]=sla
 GroupLinks_manage[]=satisfaction
 GroupLinks_manage[]=time
@@ -87,6 +88,8 @@ Links[search]=ticketsystem/search
 PolicyList_search[]=ticketsystem/report
 Links[canned]=ticketsystem/canned
 PolicyList_canned[]=ticketsystem/manage
+Links[fields]=ticketsystem/fields
+PolicyList_fields[]=ticketsystem/manage
 Links[sla]=ticketsystem/sla
 PolicyList_sla[]=ticketsystem/manage
 Links[satisfaction]=ticketsystem/satisfaction

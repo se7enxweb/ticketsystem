@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+Custom fields. Run `bin/php/install.php` after updating: it adds the tables `ticketsystem_field` and
+`ticketsystem_field_value` on every database.
+
+- Added: Custom fields per queue ([doc/custom-fields.md](doc/custom-fields.md)): field administration with the
+  policy function `fields`, `[FieldSettings]` (`TextareaMaxLength`, `MaxFilterMatches`, `MaxChoices`).
+- Added: Custom fields on the new ticket form and on the ticket view, with the history of their changes.
+- Added: Merge and split copy the values of custom fields.
+- Added: Filters on custom fields in the staff list, and the fields in the search.
+- Added: Fetch functions for custom fields.
+- Added: Custom field columns in the CSV export.
+- Added: Custom field placeholders in mails and canned replies.
+- Added: A database test base on throwaway databases.
 - Changed: The administration templates moved from `design/admin` to `design/admin4`; the classic design `admin` is no
   longer served, and the classic left menu is removed. Use admin4 or admin4l.
 - Changed: Every control of the administration is a `<button>`.

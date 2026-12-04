@@ -63,6 +63,9 @@ All in `settings/ticketsystem.ini`, each with a comment there. Override them in
 | TimeSettings | Enabled, Increment, MaxMinutes | enabled, 1, 1440 | time tracking ([time-tracking.md](time-tracking.md)) |
 | | DefaultBillable, KatalystEntitlements, CoveredLevels[] | uncovered, enabled, none | billable unless an SLA or warranty covers the account |
 | AutoTicketSettings | Enabled, OpenerUserID, Category, Priority, Notify, CustomerTickets | enabled, 14, '', high, enabled, enabled | automatic tickets ([auto-tickets.md](auto-tickets.md)) |
+| FieldSettings | TextareaMaxLength | 5000 | characters of a field of the type text (several lines) ([custom-fields.md](custom-fields.md)) |
+| | MaxFilterMatches | 5000 | a list filter on a field matches at most this many of the newest tickets |
+| | MaxChoices | 200 | choices of a selection field |
 | LimitSettings | MaxSubjectLength, MaxBodyLength | 200, 50000 | characters |
 | | MaxOpenPerHour | 10 | new tickets per user and hour |
 | | ListLimit | 25 | tickets per page |

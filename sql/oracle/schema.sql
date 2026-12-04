@@ -383,3 +383,68 @@ CREATE INDEX ticketsystem_time_ticket ON ticketsystem_time ( ticket_id );
 
 CREATE INDEX ticketsystem_time_user ON ticketsystem_time ( user_id, work_date );
 
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_field';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_field (
+  id INTEGER NOT NULL,
+  identifier VARCHAR2(29),
+  name VARCHAR2(100),
+  description VARCHAR2(255),
+  field_type VARCHAR2(16),
+  categories VARCHAR2(255),
+  options CLOB,
+  required INTEGER DEFAULT 0 NOT NULL,
+  staff_only INTEGER DEFAULT 0 NOT NULL,
+  searchable INTEGER DEFAULT 0 NOT NULL,
+  retired INTEGER DEFAULT 0 NOT NULL,
+  position INTEGER DEFAULT 0 NOT NULL,
+  created INTEGER DEFAULT 0 NOT NULL,
+  modified INTEGER DEFAULT 0 NOT NULL,
+  modified_by INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_field_id_tr
+BEFORE INSERT ON ticketsystem_field FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_field.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE UNIQUE INDEX ticketsystem_field_ident ON ticketsystem_field ( identifier );
+
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE SEQUENCE se_ticketsystem_field_value';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLCODE != -955 THEN RAISE; END IF;
+END;
+/
+
+CREATE TABLE ticketsystem_field_value (
+  id INTEGER NOT NULL,
+  ticket_id INTEGER DEFAULT 0 NOT NULL,
+  field_id INTEGER DEFAULT 0 NOT NULL,
+  value_text CLOB,
+  value_search VARCHAR2(255),
+  value_int INTEGER DEFAULT 0 NOT NULL,
+  modified INTEGER DEFAULT 0 NOT NULL,
+  modified_by INTEGER DEFAULT 0 NOT NULL,
+  PRIMARY KEY ( id )
+);
+
+CREATE OR REPLACE TRIGGER ticketsystem_field_value_id_tr
+BEFORE INSERT ON ticketsystem_field_value FOR EACH ROW WHEN (new.id IS NULL)
+BEGIN
+  SELECT se_ticketsystem_field_value.nextval INTO :new.id FROM dual;
+END;
+/
+
+CREATE INDEX ticketsystem_fvalue_field ON ticketsystem_field_value ( field_id, value_int );
+
+CREATE UNIQUE INDEX ticketsystem_fvalue_unique ON ticketsystem_field_value ( ticket_id, field_id );
+

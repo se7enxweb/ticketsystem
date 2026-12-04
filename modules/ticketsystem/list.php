@@ -41,6 +41,7 @@ if ( $access->isStaff() )
     // the customer's (status)/open is the desk's default
     if ( isset( $params['status'] ) && $params['status'] === 'open' )
         unset( $p['filter']['status'] );
+    $fieldsView = new ticketsystemFields( $access, $settings );
     $page = $desk->page( $p['filter'], $p['sort'], $p['order'], $p['offset'], $limit );
     $names = array();
     $rows = array();
@@ -72,12 +73,14 @@ if ( $access->isStaff() )
             $label = $v === 'me' ? 'Me' : ( $v === 'none' ? 'Nobody' : ( isset( $staff[(int)$v] ) ? $staff[(int)$v] : '#' . $v ) );
         else if ( $k === 'account' )
             $label = ticketsystemAccount::label( str_replace( '-', ':', $v ) );
+        else if ( isset( $spec['filters'][$k]['field'] ) )
+            $label = $v === 'me' ? 'Me' : ticketsystemFieldType::display( $spec['filters'][$k]['field'], $v, $staff );
         $chips[] = array( 'name' => $spec['filters'][$k]['label'], 'value' => $label, 'url' => ticketsystemDesk::url( 'ticketsystem/list', $rest, $p['sort'], $p['order'], 0, $spec ) );
     }
     $Result = ticketsystemView::render( $user, 'tickets', 'list', array(
         'desk' => true, 'tab' => isset( $p['filter']['status'] ) && in_array( $p['filter']['status'], array( 'done', 'all' ), true ) ? $p['filter']['status'] : 'open',
         'tickets' => $rows, 'total' => $page['total'], 'filter' => $p['filter'], 'sort' => $p['sort'], 'order' => $p['order'],
-        'offset' => $p['offset'], 'limit' => $limit, 'figures' => $figures, 'sort_urls' => $sortUrls, 'chips' => $chips,
+        'offset' => $p['offset'], 'limit' => $limit, 'figures' => $figures, 'sort_urls' => $sortUrls, 'chips' => $chips, 'field_filters' => $fieldsView->filterRows( $p['filter'] ), 'truncated' => $desk->truncated(),
         'status_options' => $spec['filters']['status']['values'], 'priorities' => $settings->priorities(), 'categories' => $settings->categories(),
         'reply_options' => $spec['filters']['reply']['values'], 'sla_options' => $spec['filters']['sla']['values'], 'staff' => $staff,
         'pager_prev' => $p['offset'] > 0 ? ticketsystemDesk::url( 'ticketsystem/list', $p['filter'], $p['sort'], $p['order'], max( 0, $p['offset'] - $limit ), $spec ) : '',

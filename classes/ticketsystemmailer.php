@@ -84,7 +84,8 @@ class ticketsystemMailer
      * The content of one post's mail (pure apart from the settings): subject, text, the layout's inputs.
      *
      * @param array $d number, subject, status, category, priority, author, author_is_staff, is_opening, own_copy,
-     *                 paragraphs (string[]), url, brand, created
+     *                 paragraphs (string[]), url, brand, created, fields (optional label/value rows of the custom
+     *                 fields, listed after the priority)
      */
     public static function content( array $d )
     {
@@ -105,6 +106,13 @@ class ticketsystemMailer
             $rows[] = array( 'label' => 'Category', 'value' => (string)$d['category'] );
         if ( (string)$d['priority'] !== '' )
             $rows[] = array( 'label' => 'Priority', 'value' => (string)$d['priority'] );
+        $fields = array();
+        foreach ( isset( $d['fields'] ) ? (array)$d['fields'] : array() as $f )
+        {
+            if ( is_array( $f ) && isset( $f['label'], $f['value'] ) )
+                $fields[] = array( 'label' => (string)$f['label'], 'value' => (string)$f['value'] );
+        }
+        $rows = array_merge( $rows, $fields );
         $footer = sprintf( 'You get this mail because you follow ticket %s. To answer, open the ticket: %s', $number, (string)$d['url'] );
         $reference = isset( $d['reference'] ) && !$cc ? (string)$d['reference'] : '';
         if ( $cc )
@@ -140,7 +148,7 @@ class ticketsystemMailer
             $paragraphs[] = $parts;
         }
         return array( 'subject' => $subject, 'text' => $text, 'title' => $subject, 'intro' => $intro, 'notice' => $notice,
-                      'body' => $paragraphs, 'rows' => $rows, 'url' => (string)$d['url'], 'footer' => $footer
+                      'body' => $paragraphs, 'rows' => $rows, 'fields' => $fields, 'url' => (string)$d['url'], 'footer' => $footer
                                 . ( $reference !== '' ? ' Ticket reference: ' . $reference : '' ), 'rate_url' => $rate );
     }
 
@@ -156,6 +164,8 @@ class ticketsystemMailer
             $tpl->setVariable( 'mail_notice', $c['notice'] );
             $tpl->setVariable( 'mail_paragraphs', $c['body'] );
             $tpl->setVariable( 'mail_rows', $c['rows'] );
+            // the custom field rows alone, for sites with their own mail layout (they are in mail_rows too)
+            $tpl->setVariable( 'ticket_fields', isset( $c['fields'] ) ? $c['fields'] : array() );
             $buttons = array( array( 'label' => 'View the ticket', 'url' => $c['url'], 'kind' => 'primary' ) );
             if ( !empty( $c['rate_url'] ) )
                 $buttons[] = array( 'label' => 'Rate this ticket', 'url' => $c['rate_url'], 'kind' => 'secondary' );
@@ -215,6 +225,9 @@ class ticketsystemMailer
             'author' => $author ? (string)$author->attribute( 'name' ) : 'Someone', 'author_is_staff' => (bool)$posterIsStaff,
             'is_opening' => (bool)$isOpening, 'paragraphs' => $paragraphs, 'url' => $this->ticketUrl( $t ), 'brand' => $this->brand(),
         );
+        // the custom field rows: staff-only values only for staff readers who are not of the ticket's account
+        $customerFields = ticketsystemFields::mailRows( $t, false, $this->settings );
+        $staffFields = ticketsystemFields::mailRows( $t, true, $this->settings );
         $host = parse_url( $this->siteUrl(), PHP_URL_HOST ) ?: 'ticketsystem.invalid';
         $root = '<ticketsystem.' . strtolower( $base['number'] ) . '@' . $host . '>';
         $messageId = '<ticketsystem.' . strtolower( $base['number'] ) . '.' . (int)$post->attribute( 'id' ) . '@' . $host . '>';
@@ -235,7 +248,9 @@ class ticketsystemMailer
                  && $this->settings->enabled( 'CSATSettings', 'Enabled' ) && $this->settings->enabled( 'CSATSettings', 'AskInMail' )
                  && $this->isCustomer( $t, (int)$r['user_id'] ) )
                 $rate = $base['url'] . '#ts-rate';
-            $c = self::content( $base + array( 'own_copy' => (int)$r['user_id'] === (int)$posterId, 'reference' => $reference, 'rate_url' => $rate ) );
+            $fields = $this->isStaffReader( $t, (int)$r['user_id'] ) ? $staffFields : $customerFields;
+            $c = self::content( $base + array( 'own_copy' => (int)$r['user_id'] === (int)$posterId, 'reference' => $reference, 'rate_url' => $rate,
+                                               'fields' => $fields ) );
             $html = $this->html( $c );
             // reply by e-mail (doc/mail-in.md): the reader's mail carries the signed reference in its Message-ID too, which
             // every mail program names in In-Reply-To when the reader answers
@@ -284,7 +299,8 @@ class ticketsystemMailer
                 continue;
             }
             $seen[$address] = true;
-            $c = self::content( $base + array( 'own_copy' => false, 'reference' => '', 'rate_url' => '', 'cc' => true ) );
+            // a CC address is never staff: it gets the customer's fields
+            $c = self::content( $base + array( 'own_copy' => false, 'reference' => '', 'rate_url' => '', 'cc' => true, 'fields' => $customerFields ) );
             $html = $this->html( $c );
             if ( $this->captured( $address ) )
             {
@@ -437,6 +453,18 @@ class ticketsystemMailer
             return false;
         $a = new ticketsystemAccess( $u );
         return !$a->isStaff() && in_array( (string)$t->attribute( 'account_key' ), $a->keys(), true );
+    }
+
+    /**
+     * Whether a reader may get the values of staff-only fields: a user (an address without a user never) who may
+     * manage tickets and is not of the ticket's customer side.
+     */
+    protected function isStaffReader( ticketsystemTicket $t, $userId )
+    {
+        if ( (int)$userId <= 0 || $this->isCustomer( $t, (int)$userId ) )
+            return false;
+        $u = eZUser::fetch( (int)$userId );
+        return $u instanceof eZUser && ( new ticketsystemAccess( $u ) )->isStaff();
     }
 
     /** One plain mail to users and addresses (notices and alerts to staff); captured like the posts. */

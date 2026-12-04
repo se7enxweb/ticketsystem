@@ -29,6 +29,8 @@ class ticketsystemDesk
     protected $access;
     /** @var ticketsystemSettings */
     protected $settings;
+    /** @var bool whether a field filter matched more tickets than the limit and was cut */
+    protected $truncated = false;
 
     public function __construct( ticketsystemAccess $access, ?ticketsystemSettings $settings = null )
     {
@@ -55,15 +57,16 @@ class ticketsystemDesk
 
     /**
      * The spec of the list: every filter with its allowed values, every sort key with the columns it sorts by.
+     *
+     * @param array $fieldFilters cf_<identifier> => array( label, type 'field', field ) of the custom field filters
      */
-    public static function listSpec( array $statuses, array $priorities, array $categories )
+    public static function listSpec( array $statuses, array $priorities, array $categories, array $fieldFilters = array() )
     {
         $statusValues = array( self::STATUS_ACTIVE => 'Not resolved', self::STATUS_DONE => 'Resolved or closed', self::STATUS_ALL => 'Any status' );
         foreach ( $statuses as $id => $label )
             if ( self::isIdentifier( (string)$id ) && !isset( $statusValues[$id] ) )
                 $statusValues[(string)$id] = (string)$label;
-        return array(
-            'filters' => array(
+        $filters = array(
                 'q' => array( 'label' => 'Search', 'type' => 'text', 'max' => 100 ),
                 'status' => array( 'label' => 'Status', 'type' => 'enum', 'values' => $statusValues ),
                 'priority' => array( 'label' => 'Priority', 'type' => 'enum', 'values' => self::identifiers( $priorities ) ),
@@ -73,7 +76,12 @@ class ticketsystemDesk
                 'sla' => array( 'label' => 'SLA', 'type' => 'enum', 'values' => array( 'escalated' => 'Escalated', 'breached' => 'Breached' ) ),
                 'account' => array( 'label' => 'Account', 'type' => 'account' ),
                 'subscription' => array( 'label' => 'Subscription', 'type' => 'id' ),
-            ),
+        );
+        foreach ( $fieldFilters as $name => $def )
+            if ( !isset( $filters[$name] ) && preg_match( '/^cf_[a-z][a-z0-9_]{0,28}$/D', (string)$name ) )
+                $filters[(string)$name] = $def;
+        return array(
+            'filters' => $filters,
             'sorts' => array( 'number' => array( 'year', 'seq' ), 'subject' => array( 'subject' ), 'status' => array( 'status' ),
                               'priority' => array( 'priority_rank' ), 'category' => array( 'category' ), 'posts' => array( 'post_count' ),
                               'last_post' => array( 'last_post' ), 'created' => array( 'created' ), 'due' => array( 'resolve_due' ),
@@ -103,6 +111,7 @@ class ticketsystemDesk
                 case 'enum': if ( isset( $def['values'][$v] ) ) $f[$name] = $v; break;
                 case 'id': if ( ctype_digit( $v ) && (int)$v > 0 ) $f[$name] = (string)(int)$v; break;
                 case 'assignee': if ( $v === 'me' || $v === 'none' || ( ctype_digit( $v ) && (int)$v > 0 ) ) $f[$name] = $v; break;
+                case 'field': if ( isset( $def['field'] ) && ticketsystemFieldType::parseFilter( $def['field'], $v ) !== null ) $f[$name] = $v; break;
                 case 'account': if ( preg_match( '/^(user|katalyst)-[1-9][0-9]{0,9}$/D', $v ) ) $f[$name] = $v; break;
             }
         }
@@ -285,7 +294,14 @@ class ticketsystemDesk
 
     public function spec()
     {
-        return self::listSpec( $this->settings->statusSet()->statuses, $this->settings->priorities(), $this->settings->categories() );
+        return self::listSpec( $this->settings->statusSet()->statuses, $this->settings->priorities(), $this->settings->categories(),
+                               ( new ticketsystemFields( $this->access, $this->settings ) )->filterSpec() );
+    }
+
+    /** Whether the last conditions built cut a field filter at the configured limit. */
+    public function truncated()
+    {
+        return $this->truncated;
     }
 
     public static function quoter()
@@ -304,6 +320,10 @@ class ticketsystemDesk
         $parts = $base === '1=1' ? array() : array( '(' . $base . ')' );
         foreach ( self::conditions( $filter, $quote, $this->access->userId() ) as $c )
             $parts[] = $c;
+        $cut = false;
+        foreach ( ( new ticketsystemFields( $this->access, $this->settings ) )->filterConditions( $filter, $cut ) as $c )
+            $parts[] = $c;
+        $this->truncated = $this->truncated || $cut;
         if ( $withStatus )
         {
             $set = $this->settings->statusSet();

@@ -51,6 +51,16 @@ class ticketsystemReportsSearchCannedTest extends TestCase
         $this->assertSame( 'TS-2026-1', ticketsystemService::expand( '{number}', $v ) );
     }
 
+    public function testExpandTakesFieldPlaceholders()
+    {
+        $long = 'cf_' . str_repeat( 'a', 28 ) . '9';
+        $this->assertSame( 32, strlen( $long ) );
+        $v = array( 'cf_order2' => 'A-1', $long => 'long', 'number' => 'TS-1' );
+        $this->assertSame( 'A-1 long TS-1 {cf_unknown}', ticketsystemService::expand( '{cf_order2} {' . $long . '} {number} {cf_unknown}', $v ) );
+        // longer than 32 characters is not a placeholder
+        $this->assertSame( '{' . $long . 'x}', ticketsystemService::expand( '{' . $long . 'x}', array( $long . 'x' => 'no' ) ) );
+    }
+
     public function testFirstNames()
     {
         $this->assertSame( 'Ann', ticketsystemService::firstName( '  Ann   Example ' ) );

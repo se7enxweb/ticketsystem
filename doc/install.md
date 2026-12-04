@@ -15,7 +15,8 @@
        --customer-group="Members" --front-siteaccess=<front> --admin-siteaccess=<admin>
    ```
    It creates what is missing, and only that:
-   - the tables `ticketsystem_ticket` and `ticketsystem_counter` (`sql/mysql`, `sql/postgresql`, `sql/sqlite`;
+   - the tables `ticketsystem_ticket`, `ticketsystem_counter`, `ticketsystem_field` and
+     `ticketsystem_field_value` (`sql/mysql`, `sql/postgresql`, `sql/sqlite`;
      on Oracle and MongoDB the kernel's schema handler creates them from `ticketsystemSchema::definition()`,
      `sql/oracle/schema.sql` and `sql/mongodb/schema.json` show the result for creating them by hand and are
      rewritten with `bin/php/install.php --write-schema-files`). On Oracle the columns `number` and `level` are
@@ -36,7 +37,7 @@
 7. If the site runs exp_request_shield, let the forms through (EXP-POST allows POST only where the kernel takes
    forms), in the site's main rule file:
    ```
-   [SITE-TICKETS-POST] allow POST **/ticketsystem/new **/ticketsystem/view/**
+   [SITE-TICKETS-POST] allow POST **/ticketsystem/new **/ticketsystem/view/** **/ticketsystem/fields
    [SITE-TICKETS-RATE] allow POST **/ticketsystem/rate/**
    ```
 8. The cronjob part `ticketsystem` runs the SLA escalation and closes resolved tickets

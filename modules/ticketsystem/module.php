@@ -54,6 +54,12 @@ $ViewList['canned'] = array(
     'default_navigation_part' => 'ezticketsystemnavigationpart',
     'params' => array(),
     'unordered_params' => array( 'edit' => 'edit' ) );
+// the custom fields of tickets: list and form for those with ticketsystem/manage, changes need ticketsystem/fields
+$ViewList['fields'] = array(
+    'script' => 'fields.php',
+    'default_navigation_part' => 'ezticketsystemnavigationpart',
+    'params' => array(),
+    'unordered_params' => array( 'edit' => 'edit', 'queue' => 'queue' ) );
 // 1.2: time tracking report and CSV (ticketsystem/report; doc/time-tracking.md)
 $ViewList['time'] = array(
     'script' => 'time.php',
@@ -121,6 +127,8 @@ $FunctionList['canned'] = array( 'CannedScope' => array(
     'values' => array(
         array( 'Name' => 'Personal', 'value' => '1' ),
         array( 'Name' => 'Shared', 'value' => '2' ) ) ) );
+// create, change, retire and delete custom field definitions
+$FunctionList['fields'] = array();
 // the functions of ticketsystem 1.x, kept for the roles that use them
 $FunctionList['use'] = array();
 $FunctionList['deligate'] = array();
