@@ -69,8 +69,23 @@
             <label for="ts-reply-time">{'Time spent'|i18n( $tsI )}</label>
             <input class="ktl-input ts-input{if is_set( $field_errors.time )} is-invalid{/if}" type="text" id="ts-reply-time" name="TicketTimeSpent" value="{$time_draft.spent|wash}" maxlength="12" autocomplete="off" placeholder="0:30"{if is_set( $field_errors.time )} aria-invalid="true" aria-describedby="ts-reply-time-error"{/if} />
             {if is_set( $field_errors.time )}<p class="ktl-field-error ts-field-error" id="ts-reply-time-error">{$field_errors.time|i18n( $tsI )|wash}</p>{/if}
-            <input type="hidden" name="TicketTimeBillableSent" value="1" />
-            <label><input type="hidden" name="TicketTimeBillable" value="0" /><input type="checkbox" name="TicketTimeBillable" value="1"{if $time_draft.checked} checked="checked"{/if} /> {'Billable'|i18n( $tsI )}{if $time_covered} ({'covered by %level'|i18n( $tsI,, hash( '%level', $time_covered ) )|wash}){/if}</label>
+            {if $time_activities|count}
+            {def $tsActivity = first_set( $time_draft.activity, '' )}
+            {if and( $tsActivity|eq( '' ), $time_activity_default )}{set $tsActivity = $time_activity_default}{/if}
+            <label for="ts-reply-activity">{'Activity'|i18n( $tsI )}</label>
+            <select class="ktl-input ts-input{if is_set( $field_errors.activity )} is-invalid{/if}" id="ts-reply-activity" name="TicketTimeActivity"{if is_set( $field_errors.activity )} aria-invalid="true" aria-describedby="ts-reply-activity-error"{/if}>
+                {foreach $time_activities as $tsKey => $tsName}<option value="{$tsKey|wash}"{if $tsKey|eq( $tsActivity )} selected="selected"{/if}>{$tsName|wash}</option>{/foreach}
+            </select>
+            {if is_set( $field_errors.activity )}<p class="ktl-field-error ts-field-error" id="ts-reply-activity-error">{$field_errors.activity|i18n( $tsI )|wash}</p>{/if}
+            {undef $tsActivity}
+            {/if}
+            <label for="ts-reply-billable">{'Billable'|i18n( $tsI )}</label>
+            <select class="ktl-input ts-input" id="ts-reply-billable" name="TicketTimeBillable" aria-describedby="ts-reply-billable-help">
+                <option value="auto"{if and( $time_draft.billable|ne( '1' ), $time_draft.billable|ne( '0' ) )} selected="selected"{/if}>{'Automatic'|i18n( $tsI )}</option>
+                <option value="1"{if $time_draft.billable|eq( '1' )} selected="selected"{/if}>{'Billable'|i18n( $tsI )}</option>
+                <option value="0"{if $time_draft.billable|eq( '0' )} selected="selected"{/if}>{'Not billable'|i18n( $tsI )}</option>
+            </select>
+            <p class="ts-muted" id="ts-reply-billable-help">{'Automatic'|i18n( $tsI )}: {$time_auto_text|wash}</p>
         </div>
         {/if}
         {if and( $is_staff, $canned|count )}

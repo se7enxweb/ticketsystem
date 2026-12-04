@@ -5,7 +5,7 @@
  * per account and per staff member.
  *
  * View parameters, never GET parameters: (from)/<YYYY-MM-DD>, (to)/<YYYY-MM-DD> (inclusive; default: this month),
- * (account)/<account key>, (user)/<staff user id>, (billable)/yes|no, (billed)/yes|no, (format)/csv (the entries as
+ * (account)/<account key>, (user)/<staff user id>, (billable)/yes|no, (billed)/yes|no, (activity)/<identifier>|none, (format)/csv (the entries as
  * CSV: dates, ticket numbers, account keys, staff names and minutes; never the text of a post or a note). The filter
  * form posts here (TimeRun with the form token) and is redirected to the view parameters.
  *
@@ -34,6 +34,8 @@ $url = function ( array $f, $csv = false ) {
     foreach ( array( 'billable', 'billed' ) as $k )
         if ( $f[$k] !== 'all' )
             $out .= '/(' . $k . ')/' . $f[$k];
+    if ( $f['activity'] !== '' )
+        $out .= '/(activity)/' . rawurlencode( $f['activity'] );
     return $out . ( $csv ? '/(format)/csv' : '' );
 };
 
@@ -46,7 +48,8 @@ if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST
     }
     $f = ticketsystemTime::filter( array( 'from' => (string)$http->postVariable( 'TimeFrom', '' ), 'to' => (string)$http->postVariable( 'TimeTo', '' ),
                                           'account' => trim( (string)$http->postVariable( 'TimeAccount', '' ) ), 'user' => (string)$http->postVariable( 'TimeUser', '' ),
-                                          'billable' => (string)$http->postVariable( 'TimeBillable', '' ), 'billed' => (string)$http->postVariable( 'TimeBilled', '' ) ) );
+                                          'billable' => (string)$http->postVariable( 'TimeBillable', '' ), 'billed' => (string)$http->postVariable( 'TimeBilled', '' ),
+                                          'activity' => (string)$http->postVariable( 'TimeActivity', '' ) ) );
     return $Module->redirectTo( $url( $f ) );
 }
 
@@ -70,5 +73,6 @@ if ( isset( $params['format'] ) && $params['format'] === 'csv' )
 $Result = ticketsystemView::render( $user, 'time', 'time', array(
     'filter' => $f, 'rows' => $report['rows'], 'total' => $report['total'], 'sums' => $report['sums'],
     'staff' => ( new ticketsystemService( $access, $settings ) )->staffMembers(),
+    'activities' => $time->activities(), 'inactive_activities' => array_diff_key( $time->activities(), $time->activeActivities() ),
     'enabled' => $time->enabled(), 'csv_url' => $url( $f, true ),
 ), ticketsystemView::path( ezpI18n::tr( 'extension/ticketsystem', 'Time' ) ) );

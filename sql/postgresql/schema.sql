@@ -307,7 +307,8 @@ CREATE TABLE IF NOT EXISTS ticketsystem_time (
   account_key character varying(64) DEFAULT ''::character varying NOT NULL,
   created integer DEFAULT 0 NOT NULL,
   billed integer DEFAULT 0 NOT NULL,
-  billing_ref character varying(64) DEFAULT ''::character varying NOT NULL
+  billing_ref character varying(64) DEFAULT ''::character varying NOT NULL,
+  activity character varying(32) DEFAULT ''::character varying NOT NULL
 );
 
 CREATE INDEX ticketsystem_time_ticket ON ticketsystem_time USING btree ( ticket_id );
@@ -315,6 +316,8 @@ CREATE INDEX ticketsystem_time_ticket ON ticketsystem_time USING btree ( ticket_
 CREATE INDEX ticketsystem_time_user ON ticketsystem_time USING btree ( user_id, work_date );
 
 CREATE INDEX ticketsystem_time_bill ON ticketsystem_time USING btree ( billable, billed );
+
+CREATE INDEX ticketsystem_time_activity ON ticketsystem_time USING btree ( activity, work_date );
 
 ALTER TABLE ONLY ticketsystem_time ADD CONSTRAINT ticketsystem_time_pkey PRIMARY KEY ( id );
 

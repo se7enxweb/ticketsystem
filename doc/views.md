@@ -7,7 +7,7 @@
 | `ticketsystem/view/<number>` | `read` | One ticket with every post, oldest first, the reply form, the details and the status actions. A ticket the user may not read answers **404**, like a number that does not exist. `ticketsystem/view/<index id>` redirects to the number. |
 | `ticketsystem/import` | `manage` | The WHMCS import ([import-whmcs.md](import-whmcs.md)): the export's counts, a dry run, what was imported; upload an export (`TicketImportUpload`, file `ImportFile`) and run the import (`TicketImportRun`). Counts only. |
 | `ticketsystem/mailin` | `manage` | Reply by e-mail ([mail-in.md](mail-in.md)): the settings in use and the latest inbound mails (time, result, ticket). |
-| `ticketsystem/time` | `report` | Time tracking (1.2, [time-tracking.md](time-tracking.md)): the entries of a period, the sums per account and staff member, `(format)/csv`. |
+| `ticketsystem/time` | `report` | Time tracking (1.2, [time-tracking.md](time-tracking.md)): the entries of a period, the sums per account, staff member and activity, `(activity)/<identifier>` or `(activity)/none` to filter by activity, `(format)/csv`. |
 | `ticketsystem/tickets` | `use` | The original list of ticketsystem 1.x (the folder `[TicketSettings] TicketNodeID`); without that folder it redirects to `ticketsystem/list`. |
 
 ## Forms
@@ -29,7 +29,7 @@ redirects (post/redirect/get) with a one-time message.
 | `TicketFieldsRefresh` | new | `create` | redraws the new ticket form with the custom fields of the chosen queue; opens nothing ([custom-fields.md](custom-fields.md)) |
 | `TicketFieldsSave` (`TicketField[<identifier>]`, `TicketFieldSent[<identifier>]`) | view | `reply` or `manage` | custom field values on the ticket; a value for a field the reader may not change is ignored ([custom-fields.md](custom-fields.md)) |
 | `TicketMerge` (`TicketMergeInto`), `TicketSplit` (`TicketSplitPosts[]`, `TicketSplitSubject`) | view | `manage` | 1.2: merge and split ([merge-split.md](merge-split.md)) |
-| `TicketTimeSpent`, `TicketTimeBillable`, `TicketTimeRemark` with `TicketReply` or `TicketNote`; `TicketTimeRemove` (`TicketTimeID`) | view | `manage` | 1.2: time tracking ([time-tracking.md](time-tracking.md)) |
+| `TicketTimeSpent`, `TicketTimeActivity` (an active activity; empty = the queue's default), `TicketTimeBillable` (`auto`, `1` or `0`), `TicketTimeRemark` with `TicketReply` or `TicketNote`; `TicketTimeRemove` (`TicketTimeID`) | view | `manage` | 1.2: time tracking ([time-tracking.md](time-tracking.md)) |
 
 Limits: `[LimitSettings]` (subject length, message length, new tickets per user and hour).
 

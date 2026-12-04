@@ -1278,6 +1278,13 @@ $schema = array (
         'not_null' => '1',
         'default' => '',
       ),
+      'activity' => 
+      array (
+        'length' => 32,
+        'type' => 'varchar',
+        'not_null' => '1',
+        'default' => '',
+      ),
     ),
     'indexes' => 
     array (
@@ -1313,6 +1320,15 @@ $schema = array (
         array (
           0 => 'billable',
           1 => 'billed',
+        ),
+      ),
+      'ticketsystem_time_activity' => 
+      array (
+        'type' => 'non-unique',
+        'fields' => 
+        array (
+          0 => 'activity',
+          1 => 'work_date',
         ),
       ),
     ),

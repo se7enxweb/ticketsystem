@@ -370,6 +370,15 @@
                     "options": {
                         "name": "ticketsystem_time_bill"
                     }
+                },
+                {
+                    "keys": {
+                        "activity": 1,
+                        "work_date": 1
+                    },
+                    "options": {
+                        "name": "ticketsystem_time_activity"
+                    }
                 }
             ]
         },

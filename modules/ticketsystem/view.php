@@ -17,7 +17,7 @@
  * - staff: TicketWatchAdd (TicketWatcher: a staff user id), TicketWatchRemove (TicketWatcherID), TicketMerge
  *   (TicketMergeInto: the number of the ticket that stays), TicketSplit (TicketSplitPosts[]: reply object ids,
  *   TicketSplitSubject), TicketTimeRemove (TicketTimeID); with TicketReply and TicketNote: TicketTimeSpent (45, 1:30,
- *   1h 30m), TicketTimeBillable (1/0, TicketTimeBillableSent marks the checkbox as sent), TicketTimeRemark.
+ *   1h 30m), TicketTimeBillable (auto, 1 or 0; an older form's checkbox sends 1 or 0), TicketTimeActivity, TicketTimeRemark.
  * Custom fields: TicketFieldsSave (TicketField[<identifier>], TicketFieldSent[<identifier>] for every field shown)
  * saves the fields the user may change on this ticket; a value for any other field is ignored.
  * A merged ticket redirects to the ticket it was merged into.
@@ -63,16 +63,21 @@ $time = new ticketsystemTime( $settings );
 $merge = new ticketsystemMerge( $access, $settings );
 $customFields = new ticketsystemFields( $access, $settings );
 $postedFields = array();
-$timeDraft = array( 'spent' => '', 'billable' => null, 'remark' => '' );
-// the time typed with a reply or a note (staff): array( error, minutes, billable or null for the default )
-$timeInput = function () use ( $http, $time, &$timeDraft, &$isStaff ) {
+$timeDraft = array( 'spent' => '', 'billable' => 'auto', 'activity' => '', 'remark' => '' );
+// the time typed with a reply or a note (staff): the result of ticketsystemTime::readForm()
+$timeInput = function () use ( $http, $time, $ticket, &$timeDraft, &$isStaff ) {
     if ( !$isStaff || !$time->enabled() )
-        return array( '', 0, null );
-    $timeDraft = array( 'spent' => (string)$http->postVariable( 'TicketTimeSpent', '' ),
-                        'billable' => $http->hasPostVariable( 'TicketTimeBillableSent' ) ? (bool)$http->postVariable( 'TicketTimeBillable', 0 ) : null,
-                        'remark' => (string)$http->postVariable( 'TicketTimeRemark', '' ) );
-    list( $err, $min ) = $time->check( $timeDraft['spent'] );
-    return array( $err, $min, $timeDraft['billable'] );
+        return array( 'error' => '', 'field' => '', 'minutes' => 0, 'billable' => null, 'activity' => '' );
+    $scalar = function ( $name, $default ) use ( $http ) {
+        $v = $http->postVariable( $name, $default );
+        return is_scalar( $v ) ? (string)$v : $default;
+    };
+    $billable = $scalar( 'TicketTimeBillable', 'auto' );
+    $timeDraft = array( 'spent' => $scalar( 'TicketTimeSpent', '' ),
+                        'billable' => in_array( $billable, array( '1', '0' ), true ) ? $billable : 'auto',
+                        'activity' => $scalar( 'TicketTimeActivity', '' ),
+                        'remark' => $scalar( 'TicketTimeRemark', '' ) );
+    return $time->readForm( $timeDraft['spent'], $billable, $timeDraft['activity'], (string)$ticket->attribute( 'category' ) );
 };
 $back = '/ticketsystem/view/' . rawurlencode( (string)$ticket->attribute( 'number' ) );
 $isStaff = $access->isStaff();
@@ -115,13 +120,13 @@ if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST
             $errors = $uploadErrors;
             $cannedChosen = (int)$http->postVariable( 'TicketCanned', 0 );
         }
-        else if ( ( $tIn = $timeInput() ) && $tIn[0] !== '' )
-            $fieldErrors = array( 'time' => $tIn[0] );
+        else if ( ( $tIn = $timeInput() ) && $tIn['error'] !== '' )
+            $fieldErrors = array( $tIn['field'] === 'activity' ? 'activity' : 'time' => $tIn['error'] );
         else
         {
             $r = $service->reply( $ticket, $draft, (string)$http->postVariable( 'TicketStatus', '' ), $upload, $isStaff ? (int)$http->postVariable( 'TicketCanned', 0 ) : 0 );
-            if ( $r['ok'] && $tIn[1] > 0 )
-                $time->record( $ticket, $access->userId(), $tIn[1], $tIn[2], (int)$r['post']->attribute( 'id' ), 0, $timeDraft['remark'] );
+            if ( $r['ok'] && $tIn['minutes'] > 0 )
+                $time->record( $ticket, $access->userId(), $tIn['minutes'], $tIn['billable'], (int)$r['post']->attribute( 'id' ), 0, $timeDraft['remark'], null, $tIn['activity'] );
             if ( $r['ok'] )
                 return $done( $r, '#ts-latest' );
             $fieldErrors = array_filter( $r['errors'], 'is_string', ARRAY_FILTER_USE_KEY );
@@ -134,13 +139,13 @@ if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST
         list( $upload, $uploadErrors ) = $files->fromUpload( 'NoteFiles' );
         if ( $uploadErrors )
             $errors = $uploadErrors;
-        else if ( ( $tIn = $timeInput() ) && $tIn[0] !== '' )
-            $fieldErrors = array( 'note_time' => $tIn[0] );
+        else if ( ( $tIn = $timeInput() ) && $tIn['error'] !== '' )
+            $fieldErrors = array( $tIn['field'] === 'activity' ? 'note_activity' : 'note_time' => $tIn['error'] );
         else
         {
             $r = $service->addNote( $ticket, $noteDraft, $upload );
-            if ( $r['ok'] && $tIn[1] > 0 )
-                $time->record( $ticket, $access->userId(), $tIn[1], $tIn[2], 0, (int)$r['note']->attribute( 'id' ), $timeDraft['remark'] );
+            if ( $r['ok'] && $tIn['minutes'] > 0 )
+                $time->record( $ticket, $access->userId(), $tIn['minutes'], $tIn['billable'], 0, (int)$r['note']->attribute( 'id' ), $timeDraft['remark'], null, $tIn['activity'] );
             if ( $r['ok'] )
                 return $done( $r, '#ts-notes' );
             $fieldErrors = array_filter( $r['errors'], 'is_string', ARRAY_FILTER_USE_KEY );
@@ -235,6 +240,7 @@ $opener = eZContentObject::fetch( (int)$ticket->attribute( 'opener_id' ) );
 $fieldForm = $customFields->editableFields( (string)$ticket->attribute( 'category' ), $ticket )
     ? $customFields->formRows( (string)$ticket->attribute( 'category' ), $postedFields, $ticket, $fieldErrors ) : array();
 
+$timeEntries = $isStaff ? $time->entries( $ticket ) : array();
 $Result = ticketsystemView::render( $user, 'tickets', 'view', array(
     'ticket' => $row,
     'posts' => $service->posts( $ticket ),
@@ -275,10 +281,14 @@ $Result = ticketsystemView::render( $user, 'tickets', 'view', array(
     'may_cc' => $watch->mayManageCc( $ticket ),
     'max_cc' => $watch->maxCc(),
     'time_enabled' => $isStaff && $time->enabled(),
-    'time_entries' => $isStaff ? $time->entries( $ticket ) : array(),
+    'time_entries' => $timeEntries,
     'time_total' => ticketsystemTime::label( (int)$ticket->attribute( 'time_minutes' ) ),
     'time_billable' => ticketsystemTime::label( (int)$ticket->attribute( 'billable_minutes' ) ),
     'time_default_billable' => $isStaff && $time->enabled() ? $time->defaultBillable( $ticket ) : false,
+    'time_activities' => $isStaff && $time->enabled() ? $time->activeActivities() : array(),
+    'time_activity_default' => $isStaff && $time->enabled() ? $time->defaultActivity( (string)$ticket->attribute( 'category' ) ) : '',
+    'time_auto_text' => $isStaff && $time->enabled() ? $time->autoText( $ticket, $timeDraft['activity'] ) : '',
+    'time_activity_column' => $isStaff && $time->enabled() && ( $time->activeActivities() || array_filter( array_column( $timeEntries, 'activity' ) ) ),
     'time_covered' => $isStaff && $time->enabled() ? $time->coveredBy( (string)$ticket->attribute( 'account_key' ), (int)$ticket->attribute( 'subscription_id' ), (string)$ticket->attribute( 'sla_level' ) ) : '',
     'time_draft' => $timeDraft,
     'splittable' => $merge->splittable( $ticket ),

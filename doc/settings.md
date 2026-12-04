@@ -62,6 +62,7 @@ All in `settings/ticketsystem.ini`, each with a comment there. Override them in
 | WatchSettings | MaxCC, CCDomains[], RefusedCC[] | 5, none, none | CC addresses ([watchers.md](watchers.md)) |
 | TimeSettings | Enabled, Increment, MaxMinutes | enabled, 1, 1440 | time tracking ([time-tracking.md](time-tracking.md)) |
 | | DefaultBillable, KatalystEntitlements, CoveredLevels[] | uncovered, enabled, none | billable unless an SLA or warranty covers the account |
+| | Activities[], InactiveActivities[], DefaultActivity, QueueActivities[], ActivityBillable[] | none, none, empty, none, none | activities of time entries, their default per queue and billable mode ([time-tracking.md](time-tracking.md)) |
 | AutoTicketSettings | Enabled, OpenerUserID, Category, Priority, Notify, CustomerTickets | enabled, 14, '', high, enabled, enabled | automatic tickets ([auto-tickets.md](auto-tickets.md)) |
 | FieldSettings | TextareaMaxLength | 5000 | characters of a field of the type text (several lines) ([custom-fields.md](custom-fields.md)) |
 | | MaxFilterMatches | 5000 | a list filter on a field matches at most this many of the newest tickets |

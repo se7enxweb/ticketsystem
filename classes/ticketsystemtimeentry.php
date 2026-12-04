@@ -17,6 +17,7 @@ class ticketsystemTimeEntry extends ticketsystemRow
         return self::makeDefinition( 'ticketsystemTimeEntry', 'ticketsystem_time', array(
             'id' => 'int', 'ticket_id' => 'int', 'post_id' => 'int', 'note_id' => 'int', 'user_id' => 'int', 'minutes' => 'int',
             'billable' => 'int', 'covered' => 'string', 'work_date' => 'int', 'remark' => 'string', 'account_key' => 'string',
-            'created' => 'int', 'billed' => 'int', 'billing_ref' => 'string' ) );
+            'created' => 'int', 'billed' => 'int', 'billing_ref' => 'string',
+            'activity' => 'string' ) );
     }
 }

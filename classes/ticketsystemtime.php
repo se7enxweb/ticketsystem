@@ -116,15 +116,94 @@ class ticketsystemTime
         return '';
     }
 
-    /** Whether new time on a ticket is billable unless staff say otherwise: not covered, and [TimeSettings] DefaultBillable. */
-    public function defaultBillable( ticketsystemTicket $t )
+    /** An activity identifier: lower case, starts with a letter, at most 32 characters. */
+    const ACTIVITY_PATTERN = '/^[a-z][a-z0-9_]{0,31}$/D';
+
+    /** identifier => name of every configured activity, in configuration order; keys that are no identifier are dropped. */
+    public function activities()
     {
-        $mode = (string)$this->settings->value( 'TimeSettings', 'DefaultBillable', 'uncovered' );
+        $out = array();
+        foreach ( (array)$this->settings->value( 'TimeSettings', 'Activities', array() ) as $id => $name )
+        {
+            $id = (string)$id;
+            if ( !preg_match( self::ACTIVITY_PATTERN, $id ) || $id === 'none' ) // 'none' is the report filter for no activity
+            {
+                if ( class_exists( 'eZDebug', false ) )
+                    eZDebug::writeWarning( "Time activity \"$id\" is ignored: not a valid identifier", __METHOD__ );
+                continue;
+            }
+            $out[$id] = is_scalar( $name ) ? (string)$name : $id;
+        }
+        return $out;
+    }
+
+    /** The activities that can be chosen: configured and not switched off. */
+    public function activeActivities()
+    {
+        return array_diff_key( $this->activities(), array_flip( array_filter( (array)$this->settings->value( 'TimeSettings', 'InactiveActivities', array() ), 'is_string' ) ) );
+    }
+
+    /** The configured name of an activity, else the identifier itself ('' for no activity). */
+    public function activityName( $identifier )
+    {
+        $identifier = (string)$identifier;
+        $all = $this->activities();
+        return isset( $all[$identifier] ) ? $all[$identifier] : $identifier;
+    }
+
+    /** The activity new time gets in a queue: the queue's own, else the general one, else the first active; '' when none. */
+    public function defaultActivity( $category )
+    {
+        $active = $this->activeActivities();
+        $queue = (array)$this->settings->value( 'TimeSettings', 'QueueActivities', array() );
+        foreach ( array( isset( $queue[$category] ) ? $queue[$category] : '', $this->settings->value( 'TimeSettings', 'DefaultActivity', '' ) ) as $id )
+        {
+            if ( is_string( $id ) && isset( $active[$id] ) )
+                return $id;
+        }
+        reset( $active );
+        return (string)key( $active );
+    }
+
+    /** Checks an activity sent with time (pure apart from the settings): array( error ('' = fine), identifier to store ). */
+    public function checkActivity( $identifier, $category )
+    {
+        if ( $identifier === null || $identifier === '' )
+            return array( '', $this->defaultActivity( $category ) );
+        if ( is_string( $identifier ) && isset( $this->activeActivities()[$identifier] ) )
+            return array( '', $identifier );
+        return array( 'This activity cannot be chosen.', '' );
+    }
+
+    /** How new time of an activity is billed: [TimeSettings] ActivityBillable for it, else DefaultBillable (uncovered|always|never). */
+    public function billableMode( $activity )
+    {
+        $valid = array( 'uncovered', 'always', 'never' );
+        $own = (array)$this->settings->value( 'TimeSettings', 'ActivityBillable', array() );
+        if ( is_string( $activity ) && isset( $own[$activity] ) && is_string( $own[$activity] ) && in_array( $own[$activity], $valid, true ) )
+            return $own[$activity];
+        $mode = $this->settings->value( 'TimeSettings', 'DefaultBillable', 'uncovered' );
+        return is_string( $mode ) && in_array( $mode, $valid, true ) ? $mode : 'uncovered';
+    }
+
+    /** Whether time is billable for a mode and the covering reason of the account ('' = not covered). */
+    public static function billableFor( $mode, $covered )
+    {
         if ( $mode === 'never' )
             return false;
-        if ( $mode === 'always' )
-            return true;
-        return $this->coveredBy( (string)$t->attribute( 'account_key' ), (int)$t->attribute( 'subscription_id' ), (string)$t->attribute( 'sla_level' ) ) === '';
+        return $mode === 'always' || $covered === '';
+    }
+
+    /**
+     * Whether new time on a ticket is billable unless staff say otherwise: by the mode of the activity (null = the
+     * default activity of the ticket's queue) and whether the account is covered.
+     */
+    public function defaultBillable( ticketsystemTicket $t, $activity = null )
+    {
+        if ( $activity === null )
+            $activity = $this->defaultActivity( (string)$t->attribute( 'category' ) );
+        return self::billableFor( $this->billableMode( $activity ),
+            $this->coveredBy( (string)$t->attribute( 'account_key' ), (int)$t->attribute( 'subscription_id' ), (string)$t->attribute( 'sla_level' ) ) );
     }
 
     /**
@@ -142,23 +221,68 @@ class ticketsystemTime
     }
 
     /**
-     * Records time on a ticket (staff only; the caller checked the reader). $billable null = the default of the ticket.
+     * What "automatic" means for new time on a ticket and an activity ('' or null = the queue's default): "billable",
+     * "not billable: covered by <level>" or "not billable for <activity>" (mode never).
+     */
+    public function autoText( ticketsystemTicket $t, $activity = null )
+    {
+        list( $error, $activity ) = $this->checkActivity( $activity, (string)$t->attribute( 'category' ) );
+        if ( $error !== '' )
+            $activity = $this->defaultActivity( (string)$t->attribute( 'category' ) );
+        $mode = $this->billableMode( $activity );
+        if ( $mode === 'never' )
+            return $activity !== '' ? sprintf( 'not billable for %s', $this->activityName( $activity ) ) : 'not billable';
+        $covered = $this->coveredBy( (string)$t->attribute( 'account_key' ), (int)$t->attribute( 'subscription_id' ), (string)$t->attribute( 'sla_level' ) );
+        if ( $mode === 'uncovered' && $covered !== '' )
+            return sprintf( 'not billable: covered by %s', $covered );
+        return 'billable';
+    }
+
+    /**
+     * Reads what staff typed with a reply or note (pure apart from the settings). $billable: '1'/1/true = billable,
+     * '0'/0/false = not billable, 'auto', '' or null = by default. The time is checked before the activity.
      *
+     * @return array error (string, '' = fine), field ('' | 'time' | 'activity'), minutes (int), billable (bool|null), activity (string)
+     */
+    public function readForm( $spent, $billable, $activity, $category )
+    {
+        $choice = null;
+        if ( $billable === true || $billable === 1 || $billable === '1' )
+            $choice = true;
+        else if ( $billable === false || $billable === 0 || $billable === '0' )
+            $choice = false;
+        list( $error, $minutes ) = $this->check( $spent );
+        if ( $error !== '' )
+            return array( 'error' => $error, 'field' => 'time', 'minutes' => 0, 'billable' => $choice, 'activity' => '' );
+        list( $error, $stored ) = $this->checkActivity( $activity, (string)$category );
+        return array( 'error' => $error, 'field' => $error !== '' ? 'activity' : '', 'minutes' => $minutes, 'billable' => $choice,
+                      'activity' => $stored );
+    }
+
+    /**
+     * Records time on a ticket (staff only; the caller checked the reader). $billable null = the default of the ticket
+     * and activity. $activity null or '' = the default activity of the ticket's queue.
+     *
+     * @throws InvalidArgumentException when the activity is not one that can be chosen; nothing is recorded then
      * @return ticketsystemTimeEntry|null null for 0 minutes
      */
-    public function record( ticketsystemTicket $t, $userId, $minutes, $billable = null, $postId = 0, $noteId = 0, $remark = '', $workDate = null )
+    public function record( ticketsystemTicket $t, $userId, $minutes, $billable = null, $postId = 0, $noteId = 0, $remark = '', $workDate = null, $activity = null )
     {
         $minutes = (int)$minutes;
         if ( $minutes <= 0 )
             return null;
+        list( $error, $activity ) = $this->checkActivity( $activity, (string)$t->attribute( 'category' ) );
+        if ( $error !== '' )
+            throw new InvalidArgumentException( $error );
         $covered = $this->coveredBy( (string)$t->attribute( 'account_key' ), (int)$t->attribute( 'subscription_id' ), (string)$t->attribute( 'sla_level' ) );
         if ( $billable === null )
-            $billable = $this->defaultBillable( $t );
+            $billable = $this->defaultBillable( $t, $activity );
         $e = ticketsystemTimeEntry::make( array(
             'ticket_id' => (int)$t->attribute( 'id' ), 'post_id' => (int)$postId, 'note_id' => (int)$noteId, 'user_id' => (int)$userId,
             'minutes' => $minutes, 'billable' => $billable ? 1 : 0, 'covered' => $covered,
             'work_date' => $workDate === null ? time() : (int)$workDate, 'remark' => mb_substr( trim( (string)$remark ), 0, 255 ),
-            'account_key' => (string)$t->attribute( 'account_key' ), 'created' => time(), 'billed' => 0, 'billing_ref' => '' ) );
+            'account_key' => (string)$t->attribute( 'account_key' ), 'created' => time(), 'billed' => 0, 'billing_ref' => '',
+            'activity' => $activity ) );
         $e->store();
         self::resum( $t );
         ticketsystemService::event( $t, (int)$userId, 'time', '', $minutes . ( $billable ? ' billable' : '' ) );
@@ -219,7 +343,8 @@ class ticketsystemTime
                       'remark' => (string)$e->attribute( 'remark' ), 'post_id' => (int)$e->attribute( 'post_id' ),
                       'note_id' => (int)$e->attribute( 'note_id' ), 'account_key' => (string)$e->attribute( 'account_key' ),
                       'account_label' => ticketsystemAccount::label( (string)$e->attribute( 'account_key' ) ),
-                      'billed' => (int)$e->attribute( 'billed' ), 'billing_ref' => (string)$e->attribute( 'billing_ref' ) );
+                      'billed' => (int)$e->attribute( 'billed' ), 'billing_ref' => (string)$e->attribute( 'billing_ref' ),
+                      'activity' => (string)$e->attribute( 'activity' ), 'activity_name' => $this->activityName( (string)$e->attribute( 'activity' ) ) );
     }
 
     /**
@@ -234,7 +359,8 @@ class ticketsystemTime
                     'account' => isset( $p['account'] ) && preg_match( '/^[a-z]{1,16}:\d{1,12}$/D', (string)$p['account'] ) ? (string)$p['account'] : '',
                     'user' => isset( $p['user'] ) && ctype_digit( (string)$p['user'] ) ? (int)$p['user'] : 0,
                     'billable' => isset( $p['billable'] ) && in_array( $p['billable'], array( 'yes', 'no' ), true ) ? $p['billable'] : 'all',
-                    'billed' => isset( $p['billed'] ) && in_array( $p['billed'], array( 'yes', 'no' ), true ) ? $p['billed'] : 'all' );
+                    'billed' => isset( $p['billed'] ) && in_array( $p['billed'], array( 'yes', 'no' ), true ) ? $p['billed'] : 'all',
+                    'activity' => isset( $p['activity'] ) && is_string( $p['activity'] ) && ( $p['activity'] === 'none' || preg_match( self::ACTIVITY_PATTERN, $p['activity'] ) ) ? $p['activity'] : '' );
         if ( $f['from'] === '' )
             $f['from'] = date( 'Y-m-01', $now );
         if ( $f['to'] === '' )
@@ -260,6 +386,9 @@ class ticketsystemTime
             $parts[] = 'billable = ' . ( $f['billable'] === 'yes' ? 1 : 0 );
         if ( $f['billed'] !== 'all' )
             $parts[] = $f['billed'] === 'yes' ? 'billed > 0' : 'billed = 0';
+        if ( isset( $f['activity'] ) && $f['activity'] !== '' )
+            // Oracle stores an empty string as NULL, so "none" matches both.
+            $parts[] = $f['activity'] === 'none' ? "( activity = '' OR activity IS NULL )" : "activity = '" . $db->escapeString( $f['activity'] ) . "'";
         if ( $ticketIds !== null )
             $parts[] = ticketsystemReport::inList( 'ticket_id', $ticketIds );
         return implode( ' AND ', $parts );
@@ -289,7 +418,7 @@ class ticketsystemTime
     public function report( ticketsystemAccess $access, array $f, $limit = 2000 )
     {
         $out = array( 'rows' => array(), 'total' => 0, 'sums' => array( 'minutes' => 0, 'billable' => 0, 'covered' => 0, 'billed' => 0,
-                                                                         'accounts' => array(), 'users' => array() ) );
+                                                                         'accounts' => array(), 'users' => array(), 'activities' => array() ) );
         $scope = $access->listConditions();
         if ( $scope === null )
             return $out;
@@ -326,10 +455,27 @@ class ticketsystemTime
                 if ( $r['billable'] )
                     $s[$k][$label]['billable'] += $r['minutes'];
             }
+            $act = (string)$r['activity'];
+            if ( !isset( $s['activities'][$act] ) )
+                $s['activities'][$act] = array( 'label' => $act === '' ? 'No activity' : $r['activity_name'], 'minutes' => 0, 'billable' => 0 );
+            $s['activities'][$act]['minutes'] += $r['minutes'];
+            if ( $r['billable'] )
+                $s['activities'][$act]['billable'] += $r['minutes'];
             unset( $s );
         }
         $out['total'] = count( $out['rows'] );
-        foreach ( array( 'accounts', 'users' ) as $k )
+        // configured order first, then identifiers no longer configured as first seen, entries without an activity last
+        $ordered = array();
+        foreach ( array_keys( $this->activities() ) as $id )
+            if ( isset( $out['sums']['activities'][$id] ) )
+                $ordered[$id] = $out['sums']['activities'][$id];
+        foreach ( $out['sums']['activities'] as $id => $x )
+            if ( $id !== '' && !isset( $ordered[$id] ) )
+                $ordered[$id] = $x;
+        if ( isset( $out['sums']['activities'][''] ) )
+            $ordered[''] = $out['sums']['activities'][''];
+        $out['sums']['activities'] = $ordered;
+        foreach ( array( 'accounts', 'users', 'activities' ) as $k )
         {
             $out['sums'][$k] = array_values( $out['sums'][$k] );
             foreach ( $out['sums'][$k] as &$x )
@@ -344,20 +490,24 @@ class ticketsystemTime
         return $out;
     }
 
+    /** A text cell a spreadsheet will not read as a formula. */
+    private static function cell( $text )
+    {
+        $text = (string)$text;
+        return $text !== '' && strpos( '=+-@', $text[0] ) !== false ? "'" . $text : $text;
+    }
+
     /** The CSV of report rows (pure): one line per entry; never a post's text, never a name of a customer. */
     public static function csv( array $rows )
     {
         $h = fopen( 'php://temp', 'w+' );
-        fputcsv( $h, array( 'date', 'ticket', 'account', 'staff', 'minutes', 'hours', 'billable', 'covered_by', 'billed', 'billing_ref', 'remark' ), ',', '"', '' );
+        fputcsv( $h, array( 'date', 'ticket', 'account', 'staff', 'minutes', 'hours', 'billable', 'covered_by', 'billed', 'billing_ref', 'remark', 'activity', 'activity_name' ), ',', '"', '' );
         foreach ( $rows as $r )
         {
-            $remark = (string)$r['remark'];
-            // a spreadsheet must not read a remark as a formula
-            if ( $remark !== '' && strpos( '=+-@', $remark[0] ) !== false )
-                $remark = "'" . $remark;
             fputcsv( $h, array( date( 'Y-m-d', (int)$r['work_date'] ), $r['number'], $r['account_key'], $r['user'], (int)$r['minutes'],
                                 sprintf( '%.2f', (int)$r['minutes'] / 60 ), $r['billable'] ? 'yes' : 'no', $r['covered'],
-                                $r['billed'] ? date( 'Y-m-d', (int)$r['billed'] ) : '', $r['billing_ref'], $remark ), ',', '"', '' );
+                                $r['billed'] ? date( 'Y-m-d', (int)$r['billed'] ) : '', $r['billing_ref'], self::cell( $r['remark'] ),
+                                isset( $r['activity'] ) ? $r['activity'] : '', ticketsystemReport::csvSafe( isset( $r['activity_name'] ) ? $r['activity_name'] : '' ) ), ',', '"', '' );
         }
         rewind( $h );
         $csv = stream_get_contents( $h );

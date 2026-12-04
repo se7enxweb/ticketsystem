@@ -13,6 +13,13 @@ Custom fields. Run `bin/php/install.php` after updating: it adds the tables `tic
 - Added: Fetch functions for custom fields.
 - Added: Custom field columns in the CSV export.
 - Added: Custom field placeholders in mails and canned replies.
+- Added: Activities of time entries (`[TimeSettings] Activities[]`, `InactiveActivities[]`, `DefaultActivity`,
+  `QueueActivities[]`, `ActivityBillable[]`), the column `ticketsystem_time.activity` (run `bin/php/install.php`) and
+  the optional parameter `$activity` of `ticketsystemTime::record()` ([doc/time-tracking.md](doc/time-tracking.md)).
+- Added: The time report filters by activity (`(activity)` view parameter), sums per activity, and the CSV has the
+  columns `activity` and `activity_name`.
+- Updated: The billable checkbox of the time fields becomes a choice: automatic, billable, not billable. The ticket's
+  time list shows the activity.
 - Added: A database test base on throwaway databases.
 - Changed: The administration templates moved from `design/admin` to `design/admin4`; the classic design `admin` is no
   longer served, and the classic left menu is removed. Use admin4 or admin4l.

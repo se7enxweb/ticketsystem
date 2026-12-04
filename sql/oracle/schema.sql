@@ -367,6 +367,7 @@ CREATE TABLE ticketsystem_time (
   created INTEGER DEFAULT 0 NOT NULL,
   billed INTEGER DEFAULT 0 NOT NULL,
   billing_ref VARCHAR2(64),
+  activity VARCHAR2(32),
   PRIMARY KEY ( id )
 );
 
@@ -376,6 +377,8 @@ BEGIN
   SELECT se_ticketsystem_time.nextval INTO :new.id FROM dual;
 END;
 /
+
+CREATE INDEX ticketsystem_time_activity ON ticketsystem_time ( activity, work_date );
 
 CREATE INDEX ticketsystem_time_bill ON ticketsystem_time ( billable, billed );
 

@@ -66,7 +66,7 @@ $ViewList['time'] = array(
     'functions' => array( 'report' ),
     'default_navigation_part' => 'ezticketsystemnavigationpart',
     'params' => array(),
-    'unordered_params' => array( 'from' => 'from', 'to' => 'to', 'account' => 'account', 'user' => 'user', 'billable' => 'billable', 'billed' => 'billed', 'format' => 'format' ) );
+    'unordered_params' => array( 'from' => 'from', 'to' => 'to', 'account' => 'account', 'user' => 'user', 'billable' => 'billable', 'billed' => 'billed', 'activity' => 'activity', 'format' => 'format' ) );
 $ViewList['settings'] = array(
     'script' => 'settings.php',
     'default_navigation_part' => 'ezticketsystemnavigationpart',

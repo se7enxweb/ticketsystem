@@ -14,3 +14,9 @@
   `ticketsystem_field` and `ticketsystem_field_value`. Grant the policy `ticketsystem/fields` to the roles that
   manage them ([custom-fields.md](custom-fields.md)).
 - The policy functions `use` and `deligate` stay; the new views need `read`, `reply`, `create` and `manage`.
+
+## Updating to 1.4
+
+- Run `bin/php/install.php -s <admin siteaccess> --dry-run`, then without `--dry-run`: it adds the column `activity`
+  and its index to `ticketsystem_time`. Entries recorded before have no activity.
+- Activities are off until `[TimeSettings] Activities[]` lists some ([time-tracking.md](time-tracking.md)).

@@ -200,10 +200,12 @@ CREATE TABLE ticketsystem_time (
   created int(11) NOT NULL DEFAULT '0',
   billed int(11) NOT NULL DEFAULT '0',
   billing_ref varchar(64) NOT NULL DEFAULT '',
+  activity varchar(32) NOT NULL DEFAULT '',
   PRIMARY KEY ( id ),
   KEY ticketsystem_time_ticket ( ticket_id ),
   KEY ticketsystem_time_user ( user_id, work_date ),
-  KEY ticketsystem_time_bill ( billable, billed )
+  KEY ticketsystem_time_bill ( billable, billed ),
+  KEY ticketsystem_time_activity ( activity, work_date )
 ) ENGINE=InnoDB;
 
 CREATE TABLE ticketsystem_field (

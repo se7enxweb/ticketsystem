@@ -209,8 +209,11 @@ CREATE TABLE ticketsystem_time (
   account_key varchar(64) NOT NULL DEFAULT '',
   created INTEGER(11) NOT NULL DEFAULT '0',
   billed INTEGER(11) NOT NULL DEFAULT '0',
-  billing_ref varchar(64) NOT NULL DEFAULT ''
+  billing_ref varchar(64) NOT NULL DEFAULT '',
+  activity varchar(32) NOT NULL DEFAULT ''
 );
+
+CREATE  INDEX ticketsystem_time_activity ON ticketsystem_time  ( activity, work_date );
 
 CREATE  INDEX ticketsystem_time_bill ON ticketsystem_time  ( billable, billed );
 

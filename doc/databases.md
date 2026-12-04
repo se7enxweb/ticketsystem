@@ -36,7 +36,7 @@ The tests check that every file is current.
 | `ticketsystem_import` | what imported records became |
 | `ticketsystem_escalation` | the escalation steps taken, once per ticket and step ([sla.md](sla.md)) |
 | `ticketsystem_cc` | 1.2: CC addresses of tickets ([watchers.md](watchers.md)) |
-| `ticketsystem_time` | 1.2: time entries ([time-tracking.md](time-tracking.md)); its remark column is `remark`, as `comment` is reserved on Oracle |
+| `ticketsystem_time` | 1.2: time entries ([time-tracking.md](time-tracking.md)); its remark column is `remark`, as `comment` is reserved on Oracle; 1.4: `activity` (empty = none) with the index `ticketsystem_time_activity` |
 | `ticketsystem_field` | definitions of custom fields: identifier, label, type (`field_type`, as `type` is reserved on some engines), queues, options as JSON, flags |
 | `ticketsystem_field_value` | the value of one field on one ticket (canonical text, lower-case search text, integer form); an empty value has no row |
 

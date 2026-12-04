@@ -191,7 +191,7 @@
         </div>
         {if $attach.enabled}<div class="a4-field a4-field-wide"><label for="ts-note-files">{'Files for staff'|i18n( $tsI )}</label>
             <input class="a4-input" type="file" id="ts-note-files" name="NoteFiles[]" multiple="multiple" accept="{$attach.accept|wash}" /></div>{/if}
-        {if $time_enabled}{include uri='design:ticketsystem/parts/time_fields.tpl' prefix='ts-note' error=first_set( $field_errors.note_time, '' ) draft=$time_draft covered=$time_covered}{/if}
+        {if $time_enabled}{include uri='design:ticketsystem/parts/time_fields.tpl' prefix='ts-note' error=first_set( $field_errors.note_time, '' ) activity_error=first_set( $field_errors.note_activity, '' ) draft=$time_draft activities=$time_activities activity_default=$time_activity_default auto_text=$time_auto_text}{/if}
         <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketNote" value="1" id="ts-add-note"><span class="a4-icon a4-bi-floppy" aria-hidden="true"></span>{'Save the note'|i18n( $tsI )}</button></div>
     </form>
     </div>
@@ -228,7 +228,7 @@
             <p class="a4-help">{'Up to %count files, at most %size MB each: %types.'|i18n( $tsI,, hash( '%count', $attach.max_files, '%size', $attach.max_mb, '%types', $attach.types ) )|wash}</p>
         </div>
         {/if}
-        {if $time_enabled}{include uri='design:ticketsystem/parts/time_fields.tpl' prefix='ts-reply' error=first_set( $field_errors.time, '' ) draft=$time_draft covered=$time_covered}{/if}
+        {if $time_enabled}{include uri='design:ticketsystem/parts/time_fields.tpl' prefix='ts-reply' error=first_set( $field_errors.time, '' ) activity_error=first_set( $field_errors.activity, '' ) draft=$time_draft activities=$time_activities activity_default=$time_activity_default auto_text=$time_auto_text}{/if}
         {if $is_staff}
         <div class="a4-field">
             <label for="ts-reply-status">{'Status after this reply'|i18n( $tsI )}</label>
@@ -329,10 +329,12 @@
     {if $time_entries|count}
     <div class="a4-table-wrap"><table class="a4-table is-compact" id="ts-time-entries">
         <thead><tr><th scope="col">{'Date'|i18n( $tsI )}</th><th scope="col">{'Staff'|i18n( $tsI )}</th><th scope="col" class="a4-num">{'Time'|i18n( $tsI )}</th>
+            {if $time_activity_column}<th scope="col">{'Activity'|i18n( $tsI )}</th>{/if}
             <th scope="col">{'Billable'|i18n( $tsI )}</th><th scope="col">{'With'|i18n( $tsI )}</th><th scope="col">{'Remark'|i18n( $tsI )}</th><th scope="col"><span class="a4-sr-only">{'Actions'|i18n( $tsI )}</span></th></tr></thead>
         <tbody>
         {foreach $time_entries as $e}
         <tr><td class="a4-nowrap">{$e.work_date|l10n( 'shortdate' )}</td><td>{$e.user|wash}</td><td class="a4-num">{$e.label|wash}</td>
+            {if $time_activity_column}<td>{$e.activity_name|wash}</td>{/if}
             <td>{if $e.billable}<span class="a4-badge is-warn">{'billable'|i18n( $tsI )}</span>{else}{'no'|i18n( $tsI )}{/if}{if $e.billed} <span class="a4-badge is-ok">{'billed'|i18n( $tsI )}</span>{/if}</td>
             <td>{if $e.note_id}<a href="#ts-note-{$e.note_id}">{'a note'|i18n( $tsI )}</a>{elseif $e.post_id}<a href="#ts-post-{$e.post_id}">{'a reply'|i18n( $tsI )}</a>{/if}</td>
             <td>{$e.remark|wash}</td>

@@ -164,10 +164,13 @@ class ticketsystemSchema
             'ticketsystem_time' => $table( 'ticketsystem_time', array(
                     'ticket_id' => $int, 'post_id' => $int, 'note_id' => $int, 'user_id' => $int, 'minutes' => $int,
                     'billable' => $int, 'covered' => $varchar( 32 ), 'work_date' => $int, 'remark' => $varchar( 255 ),
-                    'account_key' => $varchar( 64 ), 'created' => $int, 'billed' => $int, 'billing_ref' => $varchar( 64 ) ),
+                    'account_key' => $varchar( 64 ), 'created' => $int, 'billed' => $int, 'billing_ref' => $varchar( 64 ),
+                    // the activity of the entry ('' = none)
+                    'activity' => $varchar( 32 ) ),
                 array( 'ticketsystem_time_ticket' => $index( 'ticket_id' ),
                        'ticketsystem_time_user' => $index( 'user_id', 'work_date' ),
-                       'ticketsystem_time_bill' => $index( 'billable', 'billed' ) ) ),
+                       'ticketsystem_time_bill' => $index( 'billable', 'billed' ),
+                       'ticketsystem_time_activity' => $index( 'activity', 'work_date' ) ) ),
             // the definitions of custom fields (ticketsystemField); "field_type", as "type" is reserved on some engines
             'ticketsystem_field' => $table( 'ticketsystem_field', array(
                     'identifier' => $varchar( 29 ), 'name' => $varchar( 100 ), 'description' => $varchar( 255 ),

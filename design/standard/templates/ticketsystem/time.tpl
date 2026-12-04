@@ -16,6 +16,8 @@
         <div class="ktl-field ts-field"><label for="ts-t-account">{'Account'|i18n( $tsI )}</label><input class="ktl-input ts-input" type="text" id="ts-t-account" name="TimeAccount" value="{$filter.account|wash}" maxlength="40" /></div>
         <div class="ktl-field ts-field"><label for="ts-t-billable">{'Billable'|i18n( $tsI )}</label>
             <select class="ktl-input ts-input" id="ts-t-billable" name="TimeBillable">{foreach hash( 'all', 'All', 'yes', 'Billable', 'no', 'Not billable' ) as $tsK => $tsL}<option value="{$tsK}"{if $filter.billable|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )}</option>{/foreach}</select></div>
+        <div class="ktl-field ts-field"><label for="ts-t-activity">{'Activity'|i18n( $tsI )}</label>
+            <select class="ktl-input ts-input" id="ts-t-activity" name="TimeActivity"><option value="">{'All'|i18n( $tsI )}</option>{foreach $activities as $tsK => $tsL}<option value="{$tsK|wash}"{if $filter.activity|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}{if is_set( $inactive_activities.$tsK )} ({'off'|i18n( $tsI )}){/if}</option>{/foreach}<option value="none"{if $filter.activity|eq( 'none' )} selected="selected"{/if}>{'No activity'|i18n( $tsI )}</option></select></div>
     </div>
     <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn is-primary ts-btn is-primary" name="TimeRun" value="1" id="ts-time-run">{'Show'|i18n( $tsI )}</button>
         <a class="ktl-btn ts-btn" id="ts-time-csv" href={$csv_url|ezurl}>{'Download CSV'|i18n( $tsI )}</a></p>
