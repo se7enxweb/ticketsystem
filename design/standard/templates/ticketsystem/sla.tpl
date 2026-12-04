@@ -23,7 +23,7 @@
 <section class="ktl-card ktl-empty ts-card ts-empty" id="ts-sla-empty"><p>{'No ticket here.'|i18n( $tsI )}</p></section>
 {else}
 <section class="ktl-card ts-card" aria-labelledby="ts-sla-list-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-sla-list-h"><i class="fa-solid fa-stopwatch ktl-icon" aria-hidden="true"></i>{'Most urgent first'|i18n( $tsI )}</h2><span class="ktl-muted ts-muted">{'%count tickets'|i18n( $tsI,, hash( '%count', $board.total ) )|wash}</span></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-sla-list-h"><span class="ts-icon ts-bi-stopwatch ktl-icon" aria-hidden="true"></span>{'Most urgent first'|i18n( $tsI )}</h2><span class="ktl-muted ts-muted">{'%count tickets'|i18n( $tsI,, hash( '%count', $board.total ) )|wash}</span></div>
     <div class="ktl-table-wrap ts-table-wrap">
         <table class="ktl-table ts-table" id="ts-sla-tickets">
             <thead><tr>
@@ -49,7 +49,7 @@
 </section>
 {/if}
 <section class="ktl-card ts-card" aria-labelledby="ts-sla-log-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-sla-log-h"><i class="fa-solid fa-bell ktl-icon" aria-hidden="true"></i>{'Latest escalation steps'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-sla-log-h"><span class="ts-icon ts-bi-bell ktl-icon" aria-hidden="true"></span>{'Latest escalation steps'|i18n( $tsI )}</h2></div>
     {if $log|count}
     <ol class="ktl-rows ts-rows ts-escalations" id="ts-sla-log">
     {foreach $log as $tsE}

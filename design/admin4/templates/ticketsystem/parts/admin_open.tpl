@@ -12,7 +12,7 @@
         {if and( is_set( $sub ), $sub )}<p class="a4-pagehead-sub">{$sub|wash}</p>{/if}
     </div>
     <div class="a4-pagehead-actions">
-        {if and( is_set( $ts_admin.may_create ), $ts_admin.may_create, $ts_view|ne( 'new' ) )}<a class="a4-btn a4-btn-small a4-btn-primary" id="ts-a4-new" href={'ticketsystem/new'|ezurl}>{'New ticket'|i18n( 'extension/ticketsystem' )}</a>{/if}
+        {if and( is_set( $ts_admin.may_create ), $ts_admin.may_create, $ts_view|ne( 'new' ) )}<a class="a4-btn a4-btn-small a4-btn-primary" id="ts-a4-new" href={'ticketsystem/new'|ezurl}><span class="a4-icon a4-bi-plus-lg" aria-hidden="true"></span>{'New ticket'|i18n( 'extension/ticketsystem' )}</a>{/if}
     </div>
 </div>
 

@@ -1,0 +1,296 @@
+{
+    "parts/ticketsystem/menu.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/canned.tpl": {
+        "submit": [
+            {
+                "name": "CannedSave",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "CannedFilter",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "CannedDelete",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/import.tpl": {
+        "submit": [
+            {
+                "name": "TicketImportUpload",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketImportRun",
+                "value": "1",
+                "form": "",
+                "disabled": true
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/list.tpl": {
+        "submit": [
+            {
+                "name": "TicketFilter",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketReset",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/mailin.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/new.tpl": {
+        "submit": [
+            {
+                "name": "TicketCreate",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/parts/admin_close.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/admin_open.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/bars.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/event.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/files.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/sla_state.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/sort_th.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/status.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/parts/time_fields.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/reports.tpl": {
+        "submit": [
+            {
+                "name": "ReportRun",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/satisfaction.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/search.tpl": {
+        "submit": [
+            {
+                "name": "SearchRun",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "SearchReset",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/settings.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/sla.tpl": {
+        "submit": [],
+        "button": []
+    },
+    "ticketsystem/time.tpl": {
+        "submit": [
+            {
+                "name": "TimeRun",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    },
+    "ticketsystem/view.tpl": {
+        "submit": [
+            {
+                "name": "TicketSetStatus",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketResolve",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketReopen",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketClaim",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketAssign",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketPriority",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketQueue",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketEscalate",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketNote",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketInsertCanned",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketReply",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketRate",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketUnfollow",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketFollow",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketWatchRemove",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketWatchAdd",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketCcRemove",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketCcAdd",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketTimeRemove",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketMerge",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            },
+            {
+                "name": "TicketSplit",
+                "value": "1",
+                "form": "",
+                "disabled": false
+            }
+        ],
+        "button": []
+    }
+}

@@ -15,7 +15,7 @@
 {else}
 <div class="ktl-grid is-2-1 ts-grid">
 <section class="ktl-card ts-card" aria-labelledby="ts-csat-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-csat-h"><i class="fa-solid fa-face-smile ktl-icon" aria-hidden="true"></i>{'Overview'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-csat-h"><span class="ts-icon ts-bi-emoji-smile ktl-icon" aria-hidden="true"></span>{'Overview'|i18n( $tsI )}</h2></div>
     <dl class="ktl-facts ts-facts" id="ts-csat-figures">
         <dt>{'Satisfied'|i18n( $tsI )}</dt><dd id="ts-csat-share">{if $summary.count}{$summary.csat} %{else}&ndash;{/if}</dd>
         <dt>{'Average'|i18n( $tsI )}</dt><dd id="ts-csat-avg">{if $summary.count}{$summary.avg} / 5{else}&ndash;{/if}</dd>

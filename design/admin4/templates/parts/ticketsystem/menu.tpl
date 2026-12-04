@@ -1,8 +1,7 @@
 {* The left menu of the tab TicketSystem in admin4 and admin4l (navigation part ezticketsystemnavigationpart,
    doc/views.md): menu.ini [Leftmenu_ticketsystem] drawn by parts/ini_menu.tpl, the lists and the management pages
    as groups, each link by its policy, the current page marked as in every other admin4 section; then the width
-   switch every admin4 left menu ends with. The import link only when [ImportSettings] Enabled=enabled. The classic
-   design/admin draws its own list (design/admin/templates/parts/ticketsystem/menu.tpl). *}
+   switch every admin4 left menu ends with. The import link only when [ImportSettings] Enabled=enabled. *}
 {* uri_string: on ticketsystem/list the address with the view parameters the menu's lists use, so the list shown is
    marked (the kernel's $uri_string and $requested_uri_string leave view parameters out); the list view hands it over
    as the persistent variable ticketsystem_menu_uri (ticketsystemDesk::menuUri()) *}

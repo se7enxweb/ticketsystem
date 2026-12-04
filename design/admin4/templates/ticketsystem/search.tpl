@@ -39,7 +39,7 @@
     <div class="a4-field"><label for="ts-search-to">{'Opened until'|i18n( $tsI )}</label>
         <input class="a4-input" type="date" id="ts-search-to" name="SearchTo" value="{$filter.to|wash}" /></div>
     <div class="a4-field"><div class="a4-actions">
-        <button type="submit" class="a4-btn a4-btn-primary" name="SearchRun" value="1" id="ts-search-run">{'Search'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-primary" name="SearchRun" value="1" id="ts-search-run"><span class="a4-icon a4-bi-search" aria-hidden="true"></span>{'Search'|i18n( $tsI )}</button>
         {if $searched}<button type="submit" class="a4-btn a4-btn-ghost" name="SearchReset" value="1">{'Clear'|i18n( $tsI )}</button>{/if}
     </div></div>
 </div>
@@ -68,8 +68,8 @@
 {if or( $pager_prev, $pager_next )}
 <nav class="a4-pager a4-actions" aria-label="{'Pages'|i18n( $tsI )|wash}">
     <span class="a4-meta">{'%from to %to of %total'|i18n( $tsI,, hash( '%from', $offset|inc, '%to', min( $offset|sum( $limit ), $total ), '%total', $total ) )|wash}</span>
-    {if $pager_prev}<a class="a4-btn a4-btn-small" href={$pager_prev|ezurl}>{'Previous'|i18n( $tsI )}</a>{/if}
-    {if $pager_next}<a class="a4-btn a4-btn-small" href={$pager_next|ezurl}>{'Next'|i18n( $tsI )}</a>{/if}
+    {if $pager_prev}<a class="a4-btn a4-btn-small" href={$pager_prev|ezurl}><span class="a4-icon a4-bi-chevron-left" aria-hidden="true"></span>{'Previous'|i18n( $tsI )}</a>{/if}
+    {if $pager_next}<a class="a4-btn a4-btn-small" href={$pager_next|ezurl}><span class="a4-icon a4-bi-chevron-right" aria-hidden="true"></span>{'Next'|i18n( $tsI )}</a>{/if}
 </nav>
 {/if}
 {else}

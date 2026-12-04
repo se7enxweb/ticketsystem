@@ -36,11 +36,11 @@
         <select class="a4-input" id="ts-set-status" name="TicketStatus">
         {foreach $staff_choices as $c}<option value="{$c.id|wash}"{if $c.id|eq( $ticket.status )} selected="selected"{/if}>{$c.label|i18n( $tsI )|wash}</option>{/foreach}
         </select>
-        <button type="submit" class="a4-btn a4-btn-small" name="TicketSetStatus" value="1" id="ts-set">{'Set status'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-small" name="TicketSetStatus" value="1" id="ts-set"><span class="a4-icon a4-bi-check-lg" aria-hidden="true"></span>{'Set status'|i18n( $tsI )}</button>
         {elseif $may_resolve}
-        <button type="submit" class="a4-btn a4-btn-small" name="TicketResolve" value="1" id="ts-resolve">{'Mark as solved'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-small" name="TicketResolve" value="1" id="ts-resolve"><span class="a4-icon a4-bi-check-circle-fill" aria-hidden="true"></span>{'Mark as solved'|i18n( $tsI )}</button>
         {elseif $may_reopen}
-        <button type="submit" class="a4-btn a4-btn-small" name="TicketReopen" value="1" id="ts-reopen">{'Reopen the ticket'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-small" name="TicketReopen" value="1" id="ts-reopen"><span class="a4-icon a4-bi-arrow-counterclockwise" aria-hidden="true"></span>{'Reopen the ticket'|i18n( $tsI )}</button>
         {/if}
     </form>
     </div>
@@ -54,13 +54,13 @@
     <div class="a4-card-body a4-stack">
         <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-assign-form">
             <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-            {if $ticket.assignee_id|ne( $me )}<button type="submit" class="a4-btn a4-btn-small a4-btn-primary" name="TicketClaim" value="1" id="ts-claim">{'Take it'|i18n( $tsI )}</button>{/if}
+            {if $ticket.assignee_id|ne( $me )}<button type="submit" class="a4-btn a4-btn-small a4-btn-primary" name="TicketClaim" value="1" id="ts-claim"><span class="a4-icon a4-bi-link-45deg" aria-hidden="true"></span>{'Take it'|i18n( $tsI )}</button>{/if}
             <label class="a4-sr-only" for="ts-assignee-select">{'Assign to'|i18n( $tsI )}</label>
             <select class="a4-input" id="ts-assignee-select" name="TicketAssignee">
                 <option value="none"{if $ticket.assignee_id|eq( 0 )} selected="selected"{/if}>{'Nobody'|i18n( $tsI )}</option>
                 {foreach $staff as $tsK => $tsL}<option value="{$tsK}"{if $ticket.assignee_id|eq( $tsK )} selected="selected"{/if}>{$tsL|wash}</option>{/foreach}
             </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketAssign" value="1" id="ts-assign">{'Assign'|i18n( $tsI )}</button>
+            <button type="submit" class="a4-btn a4-btn-small" name="TicketAssign" value="1" id="ts-assign"><span class="a4-icon a4-bi-link-45deg" aria-hidden="true"></span>{'Assign'|i18n( $tsI )}</button>
         </form>
         <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-priority-form">
             <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
@@ -68,7 +68,7 @@
             <select class="a4-input" id="ts-priority-select" name="TicketPriorityValue">
             {foreach $priorities as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.priority|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
             </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketPriority" value="1" id="ts-priority">{'Set priority'|i18n( $tsI )}</button>
+            <button type="submit" class="a4-btn a4-btn-small" name="TicketPriority" value="1" id="ts-priority"><span class="a4-icon a4-bi-check-lg" aria-hidden="true"></span>{'Set priority'|i18n( $tsI )}</button>
         </form>
         <form class="a4-actions" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-queue-form">
             <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
@@ -76,7 +76,7 @@
             <select class="a4-input" id="ts-queue-select" name="TicketQueueValue">
             {foreach $categories as $tsK => $tsL}<option value="{$tsK|wash}"{if $ticket.category|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
             </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketQueue" value="1" id="ts-queue">{'Move'|i18n( $tsI )}</button>
+            <button type="submit" class="a4-btn a4-btn-small" name="TicketQueue" value="1" id="ts-queue"><span class="a4-icon a4-bi-arrows-move" aria-hidden="true"></span>{'Move'|i18n( $tsI )}</button>
         </form>
     </div>
 </section>
@@ -162,7 +162,7 @@
         {if $attach.enabled}<div class="a4-field a4-field-wide"><label for="ts-note-files">{'Files for staff'|i18n( $tsI )}</label>
             <input class="a4-input" type="file" id="ts-note-files" name="NoteFiles[]" multiple="multiple" accept="{$attach.accept|wash}" /></div>{/if}
         {if $time_enabled}{include uri='design:ticketsystem/parts/time_fields.tpl' prefix='ts-note' error=first_set( $field_errors.note_time, '' ) draft=$time_draft covered=$time_covered}{/if}
-        <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketNote" value="1" id="ts-add-note">{'Save the note'|i18n( $tsI )}</button></div>
+        <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketNote" value="1" id="ts-add-note"><span class="a4-icon a4-bi-floppy" aria-hidden="true"></span>{'Save the note'|i18n( $tsI )}</button></div>
     </form>
     </div>
 </section>
@@ -207,7 +207,7 @@
             </select>
         </div>
         {/if}
-        <div class="a4-actions"><button type="submit" class="a4-btn a4-btn-primary" name="TicketReply" value="1" id="ts-send">{'Send the reply'|i18n( $tsI )}</button></div>
+        <div class="a4-actions"><button type="submit" class="a4-btn a4-btn-primary" name="TicketReply" value="1" id="ts-send"><span class="a4-icon a4-bi-envelope" aria-hidden="true"></span>{'Send the reply'|i18n( $tsI )}</button></div>
     </form>
     </div>
 </section>
@@ -228,7 +228,7 @@
         </fieldset>
         <div class="a4-field a4-field-wide"><label for="ts-rate-comment">{'Comment (optional)'|i18n( $tsI )}</label>
             <input class="a4-input" type="text" id="ts-rate-comment" name="TicketRatingComment" maxlength="1000" value="{$rating.comment|wash}" /></div>
-        <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketRate" value="1" id="ts-rate-send">{'Send the rating'|i18n( $tsI )}</button></div>
+        <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketRate" value="1" id="ts-rate-send"><span class="a4-icon a4-bi-envelope" aria-hidden="true"></span>{'Send the rating'|i18n( $tsI )}</button></div>
     </form>
     {/if}
     </div>
@@ -244,7 +244,7 @@
             <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
             {if $following}<span class="a4-badge is-ok">{'You follow this ticket'|i18n( $tsI )}</span>
             <button type="submit" class="a4-btn a4-btn-small" name="TicketUnfollow" value="1" id="ts-unfollow">{'Stop following'|i18n( $tsI )}</button>
-            {else}<button type="submit" class="a4-btn a4-btn-small" name="TicketFollow" value="1" id="ts-follow">{'Follow'|i18n( $tsI )}</button>{/if}
+            {else}<button type="submit" class="a4-btn a4-btn-small" name="TicketFollow" value="1" id="ts-follow"><span class="a4-icon a4-bi-bell" aria-hidden="true"></span>{'Follow'|i18n( $tsI )}</button>{/if}
         </form>
         {if $is_staff}
         <div class="a4-table-wrap"><table class="a4-table is-compact" id="ts-watchers">
@@ -256,7 +256,7 @@
                 <td>{if $w.is_opener}{'opener'|i18n( $tsI )}{elseif $w.is_staff}{'staff'|i18n( $tsI )}{else}{'customer'|i18n( $tsI )}{/if}</td>
                 <td class="a4-end">{if and( $w.is_staff, $w.is_opener|not, $w.user_id|ne( $me ) )}
                 <form method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl}><input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" /><input type="hidden" name="TicketWatcherID" value="{$w.user_id}" />
-                    <button type="submit" class="a4-btn a4-btn-small a4-btn-ghost" name="TicketWatchRemove" value="1">{'Remove'|i18n( $tsI )}</button></form>{/if}</td></tr>
+                    <button type="submit" class="a4-btn a4-btn-small a4-btn-ghost" name="TicketWatchRemove" value="1"><span class="a4-icon a4-bi-trash" aria-hidden="true"></span>{'Remove'|i18n( $tsI )}</button></form>{/if}</td></tr>
             {/foreach}
             </tbody>
         </table></div>
@@ -266,7 +266,7 @@
             <select class="a4-input" id="ts-watcher" name="TicketWatcher">
             {foreach $staff as $tsK => $tsL}<option value="{$tsK}">{$tsL|wash}</option>{/foreach}
             </select>
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketWatchAdd" value="1" id="ts-watch-add">{'Add as watcher'|i18n( $tsI )}</button>
+            <button type="submit" class="a4-btn a4-btn-small" name="TicketWatchAdd" value="1" id="ts-watch-add"><span class="a4-icon a4-bi-plus-lg" aria-hidden="true"></span>{'Add as watcher'|i18n( $tsI )}</button>
         </form>
         {/if}
         <h3 class="a4-h3" id="ts-cc-h">{'CC addresses'|i18n( $tsI )}</h3>
@@ -274,7 +274,7 @@
         <ul class="a4-chips" id="ts-cc" aria-labelledby="ts-cc-h">
         {foreach $cc as $c}<li class="a4-tag"><span>{$c.email|wash}</span>{if $may_cc}
             <form method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl}><input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" /><input type="hidden" name="TicketCcID" value="{$c.id}" />
-            <button type="submit" class="a4-btn a4-btn-small a4-btn-ghost" name="TicketCcRemove" value="1" aria-label="{'Remove %address'|i18n( $tsI,, hash( '%address', $c.email ) )|wash}">{'Remove'|i18n( $tsI )}</button></form>{/if}</li>{/foreach}
+            <button type="submit" class="a4-btn a4-btn-small a4-btn-ghost" name="TicketCcRemove" value="1" aria-label="{'Remove %address'|i18n( $tsI,, hash( '%address', $c.email ) )|wash}"><span class="a4-icon a4-bi-trash" aria-hidden="true"></span>{'Remove'|i18n( $tsI )}</button></form>{/if}</li>{/foreach}
         </ul>
         {else}
         <p class="a4-empty">{'No CC addresses.'|i18n( $tsI )}</p>
@@ -284,7 +284,7 @@
             <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
             <label for="ts-cc-address">{'Add a CC address'|i18n( $tsI )}</label>
             <input class="a4-input" type="email" id="ts-cc-address" name="TicketCcAddress" maxlength="254" autocomplete="off" />
-            <button type="submit" class="a4-btn a4-btn-small" name="TicketCcAdd" value="1" id="ts-cc-add">{'Add'|i18n( $tsI )}</button>
+            <button type="submit" class="a4-btn a4-btn-small" name="TicketCcAdd" value="1" id="ts-cc-add"><span class="a4-icon a4-bi-plus-lg" aria-hidden="true"></span>{'Add'|i18n( $tsI )}</button>
         </form>
         <p class="a4-help">{'A CC address only gets copies: it cannot open the ticket and its answers do not become posts.'|i18n( $tsI )}</p>
         {/if}
@@ -307,7 +307,7 @@
             <td>{if $e.note_id}<a href="#ts-note-{$e.note_id}">{'a note'|i18n( $tsI )}</a>{elseif $e.post_id}<a href="#ts-post-{$e.post_id}">{'a reply'|i18n( $tsI )}</a>{/if}</td>
             <td>{$e.remark|wash}</td>
             <td class="a4-end">{if $e.billed|not}<form method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl}><input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" /><input type="hidden" name="TicketTimeID" value="{$e.id}" />
-                <button type="submit" class="a4-btn a4-btn-small a4-btn-ghost" name="TicketTimeRemove" value="1">{'Remove'|i18n( $tsI )}</button></form>{/if}</td></tr>
+                <button type="submit" class="a4-btn a4-btn-small a4-btn-ghost" name="TicketTimeRemove" value="1"><span class="a4-icon a4-bi-trash" aria-hidden="true"></span>{'Remove'|i18n( $tsI )}</button></form>{/if}</td></tr>
         {/foreach}
         </tbody>
     </table></div>

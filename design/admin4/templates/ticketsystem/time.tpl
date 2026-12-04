@@ -22,8 +22,8 @@
         <div class="a4-field"><label for="ts-t-billed">{'Billed'|i18n( $tsI )}</label>
             <select class="a4-input" id="ts-t-billed" name="TimeBilled">{foreach hash( 'all', 'All', 'yes', 'Billed', 'no', 'Not billed yet' ) as $tsK => $tsL}<option value="{$tsK}"{if $filter.billed|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )}</option>{/foreach}</select></div>
         <div class="a4-field"><div class="a4-actions">
-            <button type="submit" class="a4-btn a4-btn-primary" name="TimeRun" value="1" id="ts-time-run">{'Show'|i18n( $tsI )}</button>
-            <a class="a4-btn" id="ts-time-csv" href={$csv_url|ezurl}>{'Download CSV'|i18n( $tsI )}</a>
+            <button type="submit" class="a4-btn a4-btn-primary" name="TimeRun" value="1" id="ts-time-run"><span class="a4-icon a4-bi-search" aria-hidden="true"></span>{'Show'|i18n( $tsI )}</button>
+            <a class="a4-btn" id="ts-time-csv" href={$csv_url|ezurl}><span class="a4-icon a4-bi-download" aria-hidden="true"></span>{'Download CSV'|i18n( $tsI )}</a>
         </div></div>
     </div>
 </form>

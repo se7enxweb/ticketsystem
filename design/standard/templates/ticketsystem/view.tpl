@@ -6,7 +6,7 @@
      $last = $posts|count|dec}
 {include uri='design:ticketsystem/parts/open.tpl'}
 
-<p class="ktl-crumbs ts-crumbs"><a href={'ticketsystem/list'|ezurl}><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {'All tickets'|i18n( $tsI )}</a></p>
+<p class="ktl-crumbs ts-crumbs"><a href={'ticketsystem/list'|ezurl}><span class="ts-icon ts-bi-arrow-left" aria-hidden="true"></span> {'All tickets'|i18n( $tsI )}</a></p>
 <div class="ktl-pagehead ts-pagehead">
     <div>
         <h1 class="ktl-h1 ts-h1" id="ts-subject">{$ticket.subject|wash}</h1>
@@ -18,7 +18,7 @@
 <div class="ktl-grid is-2-1 ts-grid">
 <div class="ts-thread">
 <section class="ktl-card ts-card" aria-labelledby="ts-thread-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-thread-h"><i class="fa-solid fa-comments ktl-icon" aria-hidden="true"></i>{'Conversation'|i18n( $tsI )}</h2><span class="ktl-muted ts-muted">{'%count posts'|i18n( $tsI,, hash( '%count', $posts|count ) )|wash}</span></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-thread-h"><span class="ts-icon ts-bi-chat-left-text ktl-icon" aria-hidden="true"></span>{'Conversation'|i18n( $tsI )}</h2><span class="ktl-muted ts-muted">{'%count posts'|i18n( $tsI,, hash( '%count', $posts|count ) )|wash}</span></div>
     <ol class="ktl-rows ts-posts">
     {foreach $posts as $i => $p}
         <li class="ts-post{if $p.is_staff} is-staff{/if}{if $p.is_self} is-self{/if}" id="{if $i|eq( $last )}ts-latest{else}ts-post-{$p.id}{/if}">
@@ -34,7 +34,7 @@
 
 {if $is_staff}
 <section class="ktl-card ts-card ts-notes" aria-labelledby="ts-notes-h" id="ts-notes">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-notes-h"><i class="fa-solid fa-lock ktl-icon" aria-hidden="true"></i>{'Internal notes'|i18n( $tsI )}</h2><span class="ktl-badge ts-badge">{'staff only'|i18n( $tsI )}</span></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-notes-h"><span class="ts-icon ts-bi-lock ktl-icon" aria-hidden="true"></span>{'Internal notes'|i18n( $tsI )}</h2><span class="ktl-badge ts-badge">{'staff only'|i18n( $tsI )}</span></div>
     <p class="ktl-muted ts-muted">{'Customers never see a note: it is not shown to them, never mailed and never in their search.'|i18n( $tsI )}</p>
     {if $notes|count}
     <ol class="ktl-rows ts-posts">
@@ -59,7 +59,7 @@
 
 {if $may_reply}
 <section class="ktl-card ts-card" aria-labelledby="ts-reply-h" id="ts-reply">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-reply-h"><i class="fa-solid fa-reply ktl-icon" aria-hidden="true"></i>{'Reply'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-reply-h"><span class="ts-icon ts-bi-reply ktl-icon" aria-hidden="true"></span>{'Reply'|i18n( $tsI )}</h2></div>
     <form class="ktl-form ts-form" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-reply-form" enctype="multipart/form-data">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
         {if and( is_set( $time_enabled ), $time_enabled )}
@@ -116,7 +116,7 @@
 
 <div class="ts-side">
 <section class="ktl-card ts-card" aria-labelledby="ts-facts-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-facts-h"><i class="fa-solid fa-circle-info ktl-icon" aria-hidden="true"></i>{'Details'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-facts-h"><span class="ts-icon ts-bi-info-circle ktl-icon" aria-hidden="true"></span>{'Details'|i18n( $tsI )}</h2></div>
     <dl class="ktl-facts is-compact ts-facts">
         <dt>{'Ticket'|i18n( $tsI )}</dt><dd>{$ticket.number|wash}</dd>
         <dt>{'Status'|i18n( $tsI )}</dt><dd>{$ticket.status_label|i18n( $tsI )|wash}</dd>
@@ -139,9 +139,9 @@
         </div>
         <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketSetStatus" value="1" id="ts-set">{'Save the status'|i18n( $tsI )}</button></p>
         {elseif $may_resolve}
-        <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketResolve" value="1" id="ts-resolve"><i class="fa-solid fa-check" aria-hidden="true"></i> {'Mark as solved'|i18n( $tsI )}</button></p>
+        <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketResolve" value="1" id="ts-resolve"><span class="ts-icon ts-bi-check-lg" aria-hidden="true"></span> {'Mark as solved'|i18n( $tsI )}</button></p>
         {elseif $may_reopen}
-        <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketReopen" value="1" id="ts-reopen"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {'Reopen the ticket'|i18n( $tsI )}</button></p>
+        <p class="ktl-actions ts-actions"><button type="submit" class="ktl-btn ts-btn" name="TicketReopen" value="1" id="ts-reopen"><span class="ts-icon ts-bi-arrow-counterclockwise" aria-hidden="true"></span> {'Reopen the ticket'|i18n( $tsI )}</button></p>
         {/if}
     </form>
     {/if}
@@ -149,7 +149,7 @@
 
 {if $is_staff}
 <section class="ktl-card ts-card" aria-labelledby="ts-work-h" id="ts-work">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-work-h"><i class="fa-solid fa-user-gear ktl-icon" aria-hidden="true"></i>{'Work on it'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-work-h"><span class="ts-icon ts-bi-person-gear ktl-icon" aria-hidden="true"></span>{'Work on it'|i18n( $tsI )}</h2></div>
     <dl class="ktl-facts is-compact ts-facts">
         <dt>{'Assigned to'|i18n( $tsI )}</dt><dd id="ts-assignee">{if $ticket.assignee_id}{$ticket.assignee|wash}{else}{'nobody'|i18n( $tsI )}{/if}</dd>
         {if $sla}<dt>{'SLA'|i18n( $tsI )}</dt><dd>{$sla.level_label|wash}: {$sla.worst_label|i18n( $tsI )|wash}{if $ticket.escalation|gt( 0 )} &middot; {'escalated'|i18n( $tsI )}{/if} &middot; <a href="#ts-sla">{'details'|i18n( $tsI )}</a></dd>{/if}
@@ -175,7 +175,7 @@
 
 {* 1.2: e-mail copies: following and CC addresses (doc/watchers.md) *}
 <section class="ktl-card ts-card" aria-labelledby="ts-watch-h" id="ts-watch">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-watch-h"><i class="fa-solid fa-envelope ktl-icon" aria-hidden="true"></i>{'E-mail copies'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-watch-h"><span class="ts-icon ts-bi-envelope ktl-icon" aria-hidden="true"></span>{'E-mail copies'|i18n( $tsI )}</h2></div>
     <form class="ktl-form ts-form" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-follow-form">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
         {if $following}<p>{'You get every post of this ticket by e-mail.'|i18n( $tsI )}</p>
@@ -206,7 +206,7 @@
 
 {if or( $may_rate, and( $rating.enabled, $rating.score|gt( 0 ) ) )}
 <section class="ktl-card ts-card" aria-labelledby="ts-rate-h" id="ts-rate">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-rate-h"><i class="fa-solid fa-star ktl-icon" aria-hidden="true"></i>{'How did we do?'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-rate-h"><span class="ts-icon ts-bi-star ktl-icon" aria-hidden="true"></span>{'How did we do?'|i18n( $tsI )}</h2></div>
     {if $rating.score|gt( 0 )}<p id="ts-rating">{'Rated %score of 5'|i18n( $tsI,, hash( '%score', $rating.score ) )|wash}{if $rating.comment} &middot; {$rating.comment|wash}{/if}</p>{/if}
     {if $may_rate}
     <form class="ktl-form ts-form" method="post" action={concat( 'ticketsystem/view/', $ticket.number )|ezurl} id="ts-rate-form">

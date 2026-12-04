@@ -70,7 +70,7 @@
         {/if}
         <div class="a4-actions">
             <button type="submit" class="a4-btn a4-btn-primary" name="TicketCreate" value="1" id="ts-create">{'Open the ticket'|i18n( 'extension/ticketsystem' )}</button>
-            <a class="a4-btn a4-btn-ghost" href={'ticketsystem/list'|ezurl}>{'Cancel'|i18n( 'extension/ticketsystem' )}</a>
+            <a class="a4-btn a4-btn-ghost" href={'ticketsystem/list'|ezurl}><span class="a4-icon a4-bi-x-lg" aria-hidden="true"></span>{'Cancel'|i18n( 'extension/ticketsystem' )}</a>
         </div>
     </form>
     </div>

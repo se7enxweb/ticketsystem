@@ -12,7 +12,7 @@
 </div>
 {if $state|eq( 'thanks' )}
 <section class="ktl-card ktl-empty ts-card ts-empty" id="ts-rate-thanks">
-    <span class="ktl-empty-icon ts-empty-icon" aria-hidden="true"><i class="fa-solid fa-heart"></i></span>
+    <span class="ktl-empty-icon ts-empty-icon" aria-hidden="true"><span class="ts-icon ts-bi-heart"></span></span>
     <h2 class="ktl-h2 ts-h2">{'Thank you for your rating.'|i18n( $tsI )}</h2>
     <p>{'It helps us to get better. You can close this page.'|i18n( $tsI )}</p>
 </section>

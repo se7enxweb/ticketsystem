@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Changed: The administration templates moved from `design/admin` to `design/admin4`; the classic design `admin` is no
+  longer served, and the classic left menu is removed. Use admin4 or admin4l.
+- Changed: Every control of the administration is a `<button>`.
+- Added: Action icons on the administration's buttons and links, from the icons admin4 defines.
+- Added: Bootstrap Icons 1.13.2 (MIT) as CSS masks in the customer views (`ts-icon`, `ts-bi-*`) instead of Font Awesome.
+- Added: A guard test for the templates: every submit field of the former templates is kept, icons exist in the
+  kernel, no jQuery, inline handlers, inline scripts or `<style>`.
+
 ## 1.3.0 (2026-11-30)
 
 Projects of tickets. Run `bin/php/install.php` after updating: it adds the column `ticketsystem_ticket.project_key`

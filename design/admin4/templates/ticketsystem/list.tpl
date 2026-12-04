@@ -50,8 +50,8 @@
         {foreach $sla_options as $tsK => $tsL}<option value="{$tsK|wash}"{if first_set( $filter.sla, '' )|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}
         </select></div>
     <div class="a4-actions">
-        <button type="submit" class="a4-btn a4-btn-primary" name="TicketFilter" value="1">{'Filter'|i18n( $tsI )}</button>
-        <button type="submit" class="a4-btn a4-btn-ghost" name="TicketReset" value="1">{'Reset'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-primary" name="TicketFilter" value="1"><span class="a4-icon a4-bi-search" aria-hidden="true"></span>{'Filter'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-ghost" name="TicketReset" value="1"><span class="a4-icon a4-bi-arrow-counterclockwise" aria-hidden="true"></span>{'Reset'|i18n( $tsI )}</button>
         <input type="hidden" name="TicketFilter" value="1" />
     </div>
 </div>
@@ -100,8 +100,8 @@
 {if or( $pager_prev, $pager_next )}
 <nav class="a4-pager a4-actions" aria-label="{'Pages'|i18n( $tsI )|wash}">
     <span class="a4-meta">{'%from to %to of %total'|i18n( $tsI,, hash( '%from', $offset|inc, '%to', min( $offset|sum( $limit ), $total ), '%total', $total ) )|wash}</span>
-    {if $pager_prev}<a class="a4-btn a4-btn-small" href={$pager_prev|ezurl}>{'Newer'|i18n( $tsI )}</a>{/if}
-    {if $pager_next}<a class="a4-btn a4-btn-small" href={$pager_next|ezurl}>{'Older'|i18n( $tsI )}</a>{/if}
+    {if $pager_prev}<a class="a4-btn a4-btn-small" href={$pager_prev|ezurl}><span class="a4-icon a4-bi-chevron-left" aria-hidden="true"></span>{'Newer'|i18n( $tsI )}</a>{/if}
+    {if $pager_next}<a class="a4-btn a4-btn-small" href={$pager_next|ezurl}><span class="a4-icon a4-bi-chevron-right" aria-hidden="true"></span>{'Older'|i18n( $tsI )}</a>{/if}
 </nav>
 {/if}
 {else}
@@ -133,8 +133,8 @@
 </table></div>
 {if $total|gt( $limit )}
 <nav class="a4-pager a4-actions" aria-label="{'Pages'|i18n( $tsI )|wash}">
-    {if $offset|gt( 0 )}<a class="a4-btn a4-btn-small" href={concat( 'ticketsystem/list/(status)/', $tab, '/(offset)/', max( 0, $offset|sub( $limit ) ) )|ezurl}>{'Newer'|i18n( $tsI )}</a>{/if}
-    {if $offset|sum( $limit )|lt( $total )}<a class="a4-btn a4-btn-small" href={concat( 'ticketsystem/list/(status)/', $tab, '/(offset)/', $offset|sum( $limit ) )|ezurl}>{'Older'|i18n( $tsI )}</a>{/if}
+    {if $offset|gt( 0 )}<a class="a4-btn a4-btn-small" href={concat( 'ticketsystem/list/(status)/', $tab, '/(offset)/', max( 0, $offset|sub( $limit ) ) )|ezurl}><span class="a4-icon a4-bi-chevron-left" aria-hidden="true"></span>{'Newer'|i18n( $tsI )}</a>{/if}
+    {if $offset|sum( $limit )|lt( $total )}<a class="a4-btn a4-btn-small" href={concat( 'ticketsystem/list/(status)/', $tab, '/(offset)/', $offset|sum( $limit ) )|ezurl}><span class="a4-icon a4-bi-chevron-right" aria-hidden="true"></span>{'Older'|i18n( $tsI )}</a>{/if}
 </nav>
 {/if}
 {else}

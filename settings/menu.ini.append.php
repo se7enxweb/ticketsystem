@@ -1,6 +1,6 @@
 <?php /* #?ini charset="utf-8"?
 
-# The top menu tab "TicketSystem" of the administration (admin, admin4, admin4l ...; doc/views.md): the staff desk
+# The top menu tab "TicketSystem" of the administration (admin4, admin4l; doc/views.md): the staff desk
 # ticketsystem/list with its left menu (design:parts/ticketsystem/menu.tpl: the queues, then reports, search, canned
 # replies and settings), shown to users with ticketsystem/manage (the Technical Support Group, administrators). With
 # Katalyst it stands next to Katalyst's tab "Tickets".
@@ -28,9 +28,9 @@ Shown[navigation]=true
 Shown[browse]=true
 PolicyList[]=ticketsystem/manage
 
-# The left menu of the tab in admin4 and admin4l (design/admin4/templates/parts/ticketsystem/menu.tpl draws it with
-# parts/ini_menu.tpl, so the current page is marked as in every other admin4 section; design/admin keeps its own
-# list). "Not resolved" carries (status)/active, so it is not also marked on the other lists below ticketsystem/list.
+# The left menu of the tab (design/admin4/templates/parts/ticketsystem/menu.tpl draws it with
+# parts/ini_menu.tpl, so the current page is marked as in every other admin4 section).
+# "Not resolved" carries (status)/active, so it is not also marked on the other lists below ticketsystem/list.
 # Import is left out unless [ImportSettings] Enabled=enabled (the template passes it as a hidden link).
 [Leftmenu_ticketsystem]
 Name=ticketsystem

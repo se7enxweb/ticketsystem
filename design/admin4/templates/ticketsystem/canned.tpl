@@ -10,7 +10,7 @@
 {if $edit}
 <section class="a4-card" aria-labelledby="ts-canned-form-h">
     <div class="a4-card-head"><h2 class="a4-card-title a4-h3" id="ts-canned-form-h">{if $values.id}{'Change the canned reply'|i18n( $tsI )}{else}{'New canned reply'|i18n( $tsI )}{/if}</h2>
-        <div class="a4-card-actions"><a class="a4-btn a4-btn-small a4-btn-ghost" href={'ticketsystem/canned'|ezurl}>{'Back to the list'|i18n( $tsI )}</a></div></div>
+        <div class="a4-card-actions"><a class="a4-btn a4-btn-small a4-btn-ghost" href={'ticketsystem/canned'|ezurl}><span class="a4-icon a4-bi-arrow-left" aria-hidden="true"></span>{'Back to the list'|i18n( $tsI )}</a></div></div>
     <div class="a4-card-body">
     <form class="a4-form is-wide" method="post" action={'ticketsystem/canned'|ezurl} id="ts-canned-form">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
@@ -43,8 +43,8 @@
         <label class="a4-check"><input type="checkbox" name="CannedShared" value="1" id="ts-c-shared"{if $values.shared} checked="checked"{/if} /> <span>{'Shared with the whole support team (else only yours)'|i18n( $tsI )}</span></label>
         {elseif $may_shared}<p class="a4-help">{'Shared with the whole support team.'|i18n( $tsI )}</p>
         {else}<p class="a4-help">{'Only for you.'|i18n( $tsI )}</p>{/if}
-        <div class="a4-actions"><button type="submit" class="a4-btn a4-btn-primary" name="CannedSave" value="1" id="ts-c-save">{'Save'|i18n( $tsI )}</button>
-            <a class="a4-btn a4-btn-ghost" href={'ticketsystem/canned'|ezurl}>{'Cancel'|i18n( $tsI )}</a></div>
+        <div class="a4-actions"><button type="submit" class="a4-btn a4-btn-primary" name="CannedSave" value="1" id="ts-c-save"><span class="a4-icon a4-bi-floppy" aria-hidden="true"></span>{'Save'|i18n( $tsI )}</button>
+            <a class="a4-btn a4-btn-ghost" href={'ticketsystem/canned'|ezurl}><span class="a4-icon a4-bi-x-lg" aria-hidden="true"></span>{'Cancel'|i18n( $tsI )}</a></div>
     </form>
     </div>
 </section>
@@ -56,8 +56,8 @@
             <select class="a4-input" id="ts-c-filter" name="CannedQueue"><option value="">{'Every queue'|i18n( $tsI )}</option>
             {foreach $categories as $tsK => $tsL}<option value="{$tsK|wash}"{if $queue|eq( $tsK )} selected="selected"{/if}>{$tsL|i18n( $tsI )|wash}</option>{/foreach}</select></div>
         <div class="a4-field"><div class="a4-actions">
-            <button type="submit" class="a4-btn" name="CannedFilter" value="1">{'Show'|i18n( $tsI )}</button>
-            {if or( $may_personal, $may_shared )}<a class="a4-btn a4-btn-primary" id="ts-c-new" href={'ticketsystem/canned/(edit)/new'|ezurl}>{'New canned reply'|i18n( $tsI )}</a>{/if}
+            <button type="submit" class="a4-btn" name="CannedFilter" value="1"><span class="a4-icon a4-bi-search" aria-hidden="true"></span>{'Show'|i18n( $tsI )}</button>
+            {if or( $may_personal, $may_shared )}<a class="a4-btn a4-btn-primary" id="ts-c-new" href={'ticketsystem/canned/(edit)/new'|ezurl}><span class="a4-icon a4-bi-plus-lg" aria-hidden="true"></span>{'New canned reply'|i18n( $tsI )}</a>{/if}
         </div></div>
     </div>
 </form>
@@ -75,8 +75,8 @@
         <td>{if $c.status}<span class="a4-badge">{first_set( $status_choices[$c.status], $c.status )|i18n( $tsI )|wash}</span> {/if}{if $c.priority}<span class="a4-badge">{first_set( $priorities[$c.priority], $c.priority )|i18n( $tsI )|wash}</span> {/if}{if $c.assign_self}<span class="a4-badge">{'assigns the sender'|i18n( $tsI )}</span>{/if}{if and( $c.status|not, $c.priority|not, $c.assign_self|not )}<span class="a4-muted">&ndash;</span>{/if}</td>
         <td class="a4-num">{$c.uses}</td>
         <td>{if $c.may_edit}<form class="a4-actions" method="post" action={'ticketsystem/canned'|ezurl}><input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" /><input type="hidden" name="CannedID" value="{$c.id}" />
-            <a class="a4-btn a4-btn-small" href={concat( 'ticketsystem/canned/(edit)/', $c.id )|ezurl}>{'Change'|i18n( $tsI )}</a>
-            <button type="submit" class="a4-btn a4-btn-small a4-btn-outline-danger" name="CannedDelete" value="1">{'Delete'|i18n( $tsI )}</button></form>{/if}</td>
+            <a class="a4-btn a4-btn-small" href={concat( 'ticketsystem/canned/(edit)/', $c.id )|ezurl}><span class="a4-icon a4-bi-pencil" aria-hidden="true"></span>{'Change'|i18n( $tsI )}</a>
+            <button type="submit" class="a4-btn a4-btn-small a4-btn-outline-danger" name="CannedDelete" value="1"><span class="a4-icon a4-bi-trash" aria-hidden="true"></span>{'Delete'|i18n( $tsI )}</button></form>{/if}</td>
     </tr>
     {/foreach}
     </tbody>

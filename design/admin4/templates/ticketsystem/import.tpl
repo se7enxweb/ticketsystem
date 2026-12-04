@@ -29,7 +29,7 @@
             <label for="ts-import-file">{'Export file of bin/php/whmcs_export.php (JSON)'|i18n( $tsI )}</label>
             <input class="a4-input" type="file" id="ts-import-file" name="ImportFile" accept=".json,application/json" />
         </div>
-        <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketImportUpload" value="1">{'Store the export'|i18n( $tsI )}</button></div>
+        <div class="a4-actions"><button type="submit" class="a4-btn" name="TicketImportUpload" value="1"><span class="a4-icon a4-bi-floppy" aria-hidden="true"></span>{'Store the export'|i18n( $tsI )}</button></div>
     </form>
     </div>
 </section>
@@ -44,7 +44,7 @@
     <div class="a4-card-foot">
     <form method="post" action={'ticketsystem/import'|ezurl} id="ts-import-run">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
-        <button type="submit" class="a4-btn a4-btn-primary" name="TicketImportRun" value="1"{if and( $dry.new_tickets|eq( 0 ), $dry.new_replies|eq( 0 ), $dry.new_notes|eq( 0 ) )} disabled="disabled"{/if}>{'Run the import'|i18n( $tsI )}</button>
+        <button type="submit" class="a4-btn a4-btn-primary" name="TicketImportRun" value="1"{if and( $dry.new_tickets|eq( 0 ), $dry.new_replies|eq( 0 ), $dry.new_notes|eq( 0 ) )} disabled="disabled"{/if}><span class="a4-icon a4-bi-upload" aria-hidden="true"></span>{'Run the import'|i18n( $tsI )}</button>
     </form>
     </div>
 </section>

@@ -2,7 +2,7 @@
    steps that ran. Input: $sla (ticketsystemService::slaState(), or null), $ticket. No inline CSS. *}
 {def $tsI = 'extension/ticketsystem'}
 <section class="ktl-card ts-card ts-sla{if $ticket.escalation|ge( 2 )} is-bad{elseif $ticket.escalation|ge( 1 )} is-warn{/if}" aria-labelledby="ts-sla-h" id="ts-sla">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-sla-h"><i class="fa-solid fa-stopwatch ktl-icon" aria-hidden="true"></i>{'SLA'|i18n( $tsI )}</h2>{if $sla}<span class="ktl-muted ts-muted">{$sla.level_label|wash}</span>{/if}</div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-sla-h"><span class="ts-icon ts-bi-stopwatch ktl-icon" aria-hidden="true"></span>{'SLA'|i18n( $tsI )}</h2>{if $sla}<span class="ktl-muted ts-muted">{$sla.level_label|wash}</span>{/if}</div>
     {if $sla}
     <dl class="ktl-facts is-compact ts-facts">
     {foreach hash( 'response', 'First response', 'resolution', 'Resolution' ) as $tsK => $tsL}

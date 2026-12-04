@@ -241,3 +241,38 @@
 .ktl-app .ts-rate-score { display: flex; align-items: center; gap: var(--ktl-space-2); min-height: var(--ktl-control); padding: 0 var(--ktl-space-3);
     border: 1px solid var(--ktl-line); border-radius: var(--ktl-radius-s); cursor: pointer; }
 .ktl-app .ts-rate-score:has( input:checked ) { border-color: var(--ktl-accent); background: var(--ktl-accent-soft); }
+
+/* Icons: Bootstrap Icons 1.13.2 (MIT, ../images/bootstrap-icons/LICENSE) as a mask, so they take the text colour.
+   <span class="ts-icon ts-bi-star" aria-hidden="true"></span>; one .ts-bi-<name> per SVG file, both added together. */
+.ts-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    inline-size: 1em;
+    block-size: 1em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    -webkit-mask: no-repeat center / contain;
+    mask: no-repeat center / contain;
+}
+@media (forced-colors: active) {
+    .ts-icon { forced-color-adjust: none; background-color: CanvasText; }
+}
+.ts-bi-stopwatch { -webkit-mask-image: url('../images/bootstrap-icons/stopwatch.svg'); mask-image: url('../images/bootstrap-icons/stopwatch.svg'); }
+.ts-bi-arrow-left { -webkit-mask-image: url('../images/bootstrap-icons/arrow-left.svg'); mask-image: url('../images/bootstrap-icons/arrow-left.svg'); }
+.ts-bi-person-gear { -webkit-mask-image: url('../images/bootstrap-icons/person-gear.svg'); mask-image: url('../images/bootstrap-icons/person-gear.svg'); }
+.ts-bi-ticket-perforated { -webkit-mask-image: url('../images/bootstrap-icons/ticket-perforated.svg'); mask-image: url('../images/bootstrap-icons/ticket-perforated.svg'); }
+.ts-bi-star { -webkit-mask-image: url('../images/bootstrap-icons/star.svg'); mask-image: url('../images/bootstrap-icons/star.svg'); }
+.ts-bi-arrow-counterclockwise { -webkit-mask-image: url('../images/bootstrap-icons/arrow-counterclockwise.svg'); mask-image: url('../images/bootstrap-icons/arrow-counterclockwise.svg'); }
+.ts-bi-reply { -webkit-mask-image: url('../images/bootstrap-icons/reply.svg'); mask-image: url('../images/bootstrap-icons/reply.svg'); }
+.ts-bi-plus-lg { -webkit-mask-image: url('../images/bootstrap-icons/plus-lg.svg'); mask-image: url('../images/bootstrap-icons/plus-lg.svg'); }
+.ts-bi-pencil { -webkit-mask-image: url('../images/bootstrap-icons/pencil.svg'); mask-image: url('../images/bootstrap-icons/pencil.svg'); }
+.ts-bi-paperclip { -webkit-mask-image: url('../images/bootstrap-icons/paperclip.svg'); mask-image: url('../images/bootstrap-icons/paperclip.svg'); }
+.ts-bi-lock { -webkit-mask-image: url('../images/bootstrap-icons/lock.svg'); mask-image: url('../images/bootstrap-icons/lock.svg'); }
+.ts-bi-life-preserver { -webkit-mask-image: url('../images/bootstrap-icons/life-preserver.svg'); mask-image: url('../images/bootstrap-icons/life-preserver.svg'); }
+.ts-bi-heart { -webkit-mask-image: url('../images/bootstrap-icons/heart.svg'); mask-image: url('../images/bootstrap-icons/heart.svg'); }
+.ts-bi-emoji-smile { -webkit-mask-image: url('../images/bootstrap-icons/emoji-smile.svg'); mask-image: url('../images/bootstrap-icons/emoji-smile.svg'); }
+.ts-bi-envelope { -webkit-mask-image: url('../images/bootstrap-icons/envelope.svg'); mask-image: url('../images/bootstrap-icons/envelope.svg'); }
+.ts-bi-chat-left-text { -webkit-mask-image: url('../images/bootstrap-icons/chat-left-text.svg'); mask-image: url('../images/bootstrap-icons/chat-left-text.svg'); }
+.ts-bi-info-circle { -webkit-mask-image: url('../images/bootstrap-icons/info-circle.svg'); mask-image: url('../images/bootstrap-icons/info-circle.svg'); }
+.ts-bi-check-lg { -webkit-mask-image: url('../images/bootstrap-icons/check-lg.svg'); mask-image: url('../images/bootstrap-icons/check-lg.svg'); }
+.ts-bi-bell { -webkit-mask-image: url('../images/bootstrap-icons/bell.svg'); mask-image: url('../images/bootstrap-icons/bell.svg'); }

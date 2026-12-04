@@ -20,5 +20,14 @@ Rules kept everywhere:
   ticket's details move beside the conversation from 960 px. No sideways scroll.
 - Plain words, American English, i18n context `extension/ticketsystem`.
 
+Icons:
+
+- Administration (admin4, admin4l): `<span class="a4-icon a4-bi-<name>" aria-hidden="true"></span>` at the start of a
+  button or link, from the icons admin4 defines (`components.css`); see [views.md](views.md).
+- Standard and Katalyst frames: `<span class="ts-icon ts-bi-<name>" aria-hidden="true"></span>`. The glyphs are
+  copies of Bootstrap Icons 1.13.2 (MIT, licence file next to them) in `design/standard/images/bootstrap-icons/`,
+  drawn as CSS masks by `ticketsystem.css`, so they take the text colour, follow dark mode and forced colours, and need
+  no font. Katalyst's own `ktl-icon` elements stay. A new icon adds its SVG copy and its `.ts-bi-<name>` rule.
+
 The original templates of ticketsystem 1.x (the ticket's full view and edit forms in the administration) are kept in
 `design/standard/override/templates`.

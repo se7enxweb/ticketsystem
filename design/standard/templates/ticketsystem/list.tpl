@@ -10,7 +10,7 @@
         <h1 class="ktl-h1 ts-h1">{'Support tickets'|i18n( $tsI )}</h1>
         <p class="ktl-lede ts-lede">{if $is_staff}{'Every ticket you can work on, newest activity first.'|i18n( $tsI )}{else}{'Ask us anything about your account, sites and billing. Every reply is also sent to your e-mail, so you keep your own record.'|i18n( $tsI )}{/if}</p>
     </div>
-    {if $may_create}<p class="ktl-actions ts-actions"><a class="ktl-btn is-primary ts-btn is-primary" href={'ticketsystem/new'|ezurl} id="ts-new-ticket"><i class="fa-solid fa-plus" aria-hidden="true"></i> {'New ticket'|i18n( $tsI )}</a></p>{/if}
+    {if $may_create}<p class="ktl-actions ts-actions"><a class="ktl-btn is-primary ts-btn is-primary" href={'ticketsystem/new'|ezurl} id="ts-new-ticket"><span class="ts-icon ts-bi-plus-lg" aria-hidden="true"></span> {'New ticket'|i18n( $tsI )}</a></p>{/if}
 </div>
 
 <nav class="ktl-tabs ts-tabs" aria-label="{'Filter tickets'|i18n( $tsI )|wash}">
@@ -21,14 +21,14 @@
 
 {if $tickets|count|eq( 0 )}
 <section class="ktl-card ktl-empty ts-card ts-empty" id="ts-empty">
-    <span class="ktl-empty-icon ts-empty-icon" aria-hidden="true"><i class="fa-solid fa-life-ring"></i></span>
+    <span class="ktl-empty-icon ts-empty-icon" aria-hidden="true"><span class="ts-icon ts-bi-life-preserver"></span></span>
     <h2 class="ktl-h2 ts-h2">{if $tab|eq( 'open' )}{'No open tickets'|i18n( $tsI )}{else}{'No tickets here'|i18n( $tsI )}{/if}</h2>
     <p>{'When you open a ticket, it shows here with its status and every reply.'|i18n( $tsI )}</p>
     {if $may_create}<p class="ktl-actions ts-actions"><a class="ktl-btn is-primary ts-btn is-primary" href={'ticketsystem/new'|ezurl}>{'Open a ticket'|i18n( $tsI )}</a></p>{/if}
 </section>
 {else}
 <section class="ktl-card ts-card" aria-labelledby="ts-list-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-list-h"><i class="fa-solid fa-ticket ktl-icon" aria-hidden="true"></i>{'Tickets'|i18n( $tsI )}</h2><span class="ktl-muted ts-muted">{'%count in this list'|i18n( $tsI,, hash( '%count', $total ) )|wash}</span></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-list-h"><span class="ts-icon ts-bi-ticket-perforated ktl-icon" aria-hidden="true"></span>{'Tickets'|i18n( $tsI )}</h2><span class="ktl-muted ts-muted">{'%count in this list'|i18n( $tsI,, hash( '%count', $total ) )|wash}</span></div>
     <div class="ktl-table-wrap ts-table-wrap">
         <table class="ktl-table ts-table" id="ts-tickets">
             <thead><tr>

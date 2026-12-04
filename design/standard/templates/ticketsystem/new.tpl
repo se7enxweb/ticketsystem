@@ -4,7 +4,7 @@
 {def $tsI = 'extension/ticketsystem'}
 {include uri='design:ticketsystem/parts/open.tpl'}
 
-<p class="ktl-crumbs ts-crumbs"><a href={'ticketsystem/list'|ezurl}><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {'All tickets'|i18n( $tsI )}</a></p>
+<p class="ktl-crumbs ts-crumbs"><a href={'ticketsystem/list'|ezurl}><span class="ts-icon ts-bi-arrow-left" aria-hidden="true"></span> {'All tickets'|i18n( $tsI )}</a></p>
 <div class="ktl-pagehead ts-pagehead">
     <div>
         <h1 class="ktl-h1 ts-h1">{'New ticket'|i18n( $tsI )}</h1>
@@ -13,7 +13,7 @@
 </div>
 
 <section class="ktl-card ts-card" aria-labelledby="ts-new-h">
-    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-new-h"><i class="fa-solid fa-pen ktl-icon" aria-hidden="true"></i>{'Your request'|i18n( $tsI )}</h2></div>
+    <div class="ktl-card-head ts-card-head"><h2 class="ktl-h2 ts-h2" id="ts-new-h"><span class="ts-icon ts-bi-pencil ktl-icon" aria-hidden="true"></span>{'Your request'|i18n( $tsI )}</h2></div>
     <form class="ktl-form ts-form" method="post" action={'ticketsystem/new'|ezurl} id="ts-new-form" enctype="multipart/form-data">
         <input type="hidden" name="{$ts_token_field|wash}" value="{$ts_token|wash}" />
         {if and( is_set( $is_staff ), $is_staff )}
