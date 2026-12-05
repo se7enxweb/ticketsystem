@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.4 (2026-12-05)
+
+- Added: Ticket events in the Exponential event journal ([doc/tickets-api.md](doc/tickets-api.md#events)):
+  `ticket.created`, `ticket.replied`, `ticket.status`, `ticket.assigned` and `ticket.rated`, so the events feed of the
+  API contract (set `events`), GraphQL subscriptions and webhooks show them. Bound to the ticket's content object,
+  ids and identifiers only. The kinds are registered by `ticketsystemGraphQLEventKinds`
+  (`settings/graphql.ini.append.php`); nothing is noted where the GraphQL API is off or nobody listens, and on a
+  kernel without event kinds of packages nothing changes. Test: `tests/ticketsystemJournalTest.php`.
+
 ## 1.3.3 (2026-12-05)
 
 - Added: The feature set `tickets` of the Exponential API contract ([doc/tickets-api.md](doc/tickets-api.md), German

@@ -59,6 +59,25 @@ oder falsch). Beitragstexte sind reiner Text, Absätze durch eine Leerzeile getr
 Anhänge werden gezählt (`attachmentCount`); Dateien über die API hochladen folgt mit den signierten Uploads des
 Medien-Bereichs.
 
+## Ereignisse
+
+Ticket-Ereignisse gehen ins Ereignisjournal von Exponential; der Ereignis-Feed des API-Vertrags (Bereich `events`:
+`GET /api/content/v1/events/feed?events=ticket.created,...`), GraphQL-Subscriptions und Webhooks zeigen sie:
+
+| Art | Wann | Felder neben `ticketId`, `number`, `status` |
+|---|---|---|
+| `ticket.created` | ein Ticket wurde eröffnet (Web, Mail, API, Mitarbeiter für einen Kunden) | `category`, `priority`, `source` |
+| `ticket.replied` | eine Antwort wurde gepostet | `staff` (bool), `postCount` |
+| `ticket.status` | der Status hat sich geändert | `oldStatus` |
+| `ticket.assigned` | zugewiesen, übernommen oder freigegeben | `assigneeId` (0: niemand), `previousAssigneeId` |
+| `ticket.rated` | der Kunde hat bewertet (CSAT) | `score` |
+
+Die Arten registriert `ticketsystemGraphQLEventKinds` (`settings/graphql.ini.append.php`) auf Kerneln mit
+Ereignisarten von Paketen. Jede ist an das Inhaltsobjekt des Tickets gebunden: Wer es lesen darf, hört sie (die
+Mitarbeiter; ein Kunde nur, wo seine Rolle Ticket-Objekte liest). Paket-Arten werden mit Namen angefragt. Die Felder
+sind nur IDs, Nummern und Bezeichner, nie ein Betreff, ein Beitrag, ein Name oder eine Adresse. Wo die GraphQL-API aus
+ist oder niemand zuhört, wird nichts vermerkt.
+
 ## Fehler
 
 | HTTP | `code` | Wann |

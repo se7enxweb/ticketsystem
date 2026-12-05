@@ -65,6 +65,31 @@ the SLA internals, the external id and the rating comment. `assigneeId` is answe
 Attachments are counted (`attachmentCount`); uploading files through the API follows with the signed uploads of the
 media set.
 
+## Events
+
+Ticket events go into the Exponential event journal, so the events feed of the API contract (set `events`:
+`GET /api/content/v1/events/feed?events=ticket.created,...`), GraphQL subscriptions and webhooks show them:
+
+| Kind | When | Fields beside `ticketId`, `number`, `status` |
+|---|---|---|
+| `ticket.created` | a ticket was opened (web, mail, API, staff for a customer) | `category`, `priority`, `source` |
+| `ticket.replied` | a reply was posted | `staff` (bool), `postCount` |
+| `ticket.status` | the status changed | `oldStatus` |
+| `ticket.assigned` | assigned, claimed or unassigned | `assigneeId` (0: nobody), `previousAssigneeId` |
+| `ticket.rated` | the customer rated (CSAT) | `score` |
+
+The kinds are registered by `ticketsystemGraphQLEventKinds` (`settings/graphql.ini.append.php`) on kernels with event
+kinds of packages. Each is bound to the ticket's content object: who may read that object hears it (the staff; a
+customer only where their role reads ticket objects). Package kinds are asked for by name. The fields are ids,
+numbers and identifiers only, never a subject, a post, a name or an address. Nothing is noted where the GraphQL API
+is off or nobody listens.
+
+```bash
+curl -s -H "Authorization: Bearer $KEY" "https://support.example.com/api/content/v1/events/feed?after=$POSITION&events=ticket.created,ticket.replied,ticket.status,ticket.assigned,ticket.rated"
+# {"events":[{"event":"ticket.created","data":{"ticketId":2,"number":"TS-2026-00002","status":"open","source":"api","category":"technical","priority":"high"},...},
+#            {"event":"ticket.status","data":{...,"status":"waiting_customer","oldStatus":"open"},...}, ...],"position":"..."}
+```
+
 ## Errors
 
 | HTTP | `code` | When |

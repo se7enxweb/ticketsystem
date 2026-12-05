@@ -656,6 +656,8 @@ class ticketsystemService
             ( new ticketsystemCsat( $this->settings ) )->ask( $t );
         $notes = $canned ? $this->applyCannedActions( $t, $canned ) : array();
         $this->syncStateAttribute( $t );
+        if ( class_exists( 'ticketsystemJournal' ) )
+            ticketsystemJournal::note( $t, ticketsystemJournal::REPLIED, array( 'staff' => $staff, 'postCount' => $count ) );
         eZContentObject::clearCache( array( (int)$t->attribute( 'contentobject_id' ), (int)$post->attribute( 'id' ) ) );
         $mail = $this->mailer->sendPost( $t, $post, $uid, false, $staff );
         return array( 'ok' => true, 'message' => implode( ' ', array_merge( array( 'Your reply was added. A copy is on its way to your e-mail.' ), $notes ) ), 'errors' => array(),
@@ -1022,6 +1024,9 @@ class ticketsystemService
                                              'old_value' => mb_substr( (string)$old, 0, 255 ), 'new_value' => mb_substr( (string)$new, 0, 255 ),
                                              'created' => time() ) );
         $e->store();
+        // the entries that are events of the journal (ticket.created, ticket.status, ticket.assigned, ticket.rated)
+        if ( class_exists( 'ticketsystemJournal' ) && ( $journal = ticketsystemJournal::fromHistory( $kind, $old, $new ) ) !== null )
+            ticketsystemJournal::note( $t, $journal[0], $journal[1] );
         return $e;
     }
 
