@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.3.3 (2026-12-05)
+
+- Added: The feature set `tickets` of the Exponential API contract ([doc/tickets-api.md](doc/tickets-api.md), German
+  [doc/tickets-api.ger-DE.md](doc/tickets-api.ger-DE.md)): `tickets.categories`, `tickets.list`, `tickets.get`,
+  `tickets.create`, `tickets.reply`, `tickets.close`, `tickets.reopen`, `tickets.rate`, and for staff
+  (`ticketsystem/manage`) `tickets.assign` and `tickets.status`, over REST and GraphQL, through the same service and
+  checks as the web views; never public, internal notes and custom fields never answered. Registered in
+  `settings/rest.ini.append.php`, off until a siteaccess sets `[ApiOperationSettings] EnabledSetList[]=tickets`; on a
+  kernel without the operation catalogue nothing changes. Test: `tests/ticketsystemApiOperationsTest.php`.
+
+## Unreleased before 1.3.3
 
 Custom fields. Run `bin/php/install.php` after updating: it adds the tables `ticketsystem_field` and
 `ticketsystem_field_value` on every database.

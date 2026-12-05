@@ -117,6 +117,7 @@ Then activate the extension and run the installer; see [doc/install.md](doc/inst
 | Time tracking | [doc/time-tracking.md](doc/time-tracking.md) |
 | Tickets staff open for a customer | [doc/staff-opened-tickets.md](doc/staff-opened-tickets.md) |
 | Automatic tickets | [doc/auto-tickets.md](doc/auto-tickets.md) |
+| The tickets API (REST and GraphQL) | [doc/tickets-api.md](doc/tickets-api.md), German: [doc/tickets-api.ger-DE.md](doc/tickets-api.ger-DE.md) |
 | The workflow event | [doc/workflow.md](doc/workflow.md) |
 | Coming from ticketsystem 1.x | [doc/upgrade.md](doc/upgrade.md) |
 
