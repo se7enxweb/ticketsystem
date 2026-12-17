@@ -7,7 +7,7 @@ person keeps an external record of the whole conversation.
 
 ticketsystem was written by xrow GbR (Hannover, Germany) in 2006 and 2007 for eZ Publish 3.9 and published on
 projects.ez.no. 7x took it over in 2026 to keep it alive for its users: it now runs on Exponential 6.0.15 with
-PHP 8.0 to 8.5, and it was cleaned up, re-documented and extended.
+PHP 8.0 to 8.6, and it was cleaned up, re-documented and extended.
 
 ## Features
 
@@ -78,7 +78,7 @@ drawn with admin4's shared components, light and dark. See [doc/views.md](doc/vi
 ## Requirements
 
 - Exponential 6.0.15 or later; the administration templates are for the designs admin4 and admin4l
-- PHP 8.0 to 8.5
+- PHP 8.0 to 8.6
 - MySQL/MariaDB, PostgreSQL, SQLite, Oracle (with the ezoracle extension, 2.3.14 or later) or MongoDB
 
 ## Installation
