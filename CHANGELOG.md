@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: In the own frame the "All tickets" link above a ticket and the new ticket form keeps its size on a site
+  whose stylesheet has a `.small` rule (the standard design shrinks it to 85 %); the frame sets its font size.
+
 ## 1.3.5 (2026-12-16)
 
 Behaviour changes: `[MailInSettings] RequireToken` is `enabled` by default now (sites that rely on the ticket number

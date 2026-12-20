@@ -92,7 +92,7 @@
 .ts-app .ts-lede { color: var(--ts-muted); margin: var(--ts-space-1) 0 0; }
 .ts-app .ts-muted { color: var(--ts-muted); }
 .ts-app .ts-small { font-size: var(--ts-text-xs); }
-.ts-app .ts-crumbs { margin: 0; }
+.ts-app .ts-crumbs { margin: 0; font-size: inherit; }
 .ts-app .ts-pagehead { display: grid; gap: var(--ts-space-3); }
 
 .ts-app .ts-card {

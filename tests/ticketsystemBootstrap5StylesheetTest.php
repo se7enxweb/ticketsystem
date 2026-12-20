@@ -76,4 +76,32 @@ class ticketsystemBootstrap5StylesheetTest extends TestCase
         $close = file_get_contents( __DIR__ . '/../design/standard/templates/ticketsystem/parts/close.tpl' );
         $this->assertStringContainsString( "{elseif \$ts_chrome|eq( 'bootstrap5' )}", $close );
     }
+    /**
+     * Bootstrap's "small" also matches the ".small" rule of a classic site's own stylesheet (85 % or 10px in the
+     * standard design), so in the own frame each element with it needs a ts-* class that sets its font size.
+     */
+    public function testSmallKeepsItsSizeInTheOwnFrame()
+    {
+        $css = self::css( 'ticketsystem.css' );
+        $dir = __DIR__ . '/../design/standard/templates/ticketsystem';
+        $files = array_merge( glob( $dir . '/*.tpl' ), glob( $dir . '/parts/*.tpl' ) );
+        $checked = 0;
+        foreach ( $files as $file )
+        {
+            preg_match_all( '/class="([^"{}]*)"/', file_get_contents( $file ), $m );
+            foreach ( $m[1] as $list )
+            {
+                $classes = preg_split( '/\s+/', trim( $list ) );
+                if ( !in_array( 'small', $classes, true ) )
+                    continue;
+                $sized = false;
+                foreach ( preg_grep( '/^ts-/', $classes ) as $own )
+                    if ( preg_match( '/\.ts-app \.' . preg_quote( $own, '/' ) . '\s*\{[^}]*font-size\s*:/', $css ) )
+                        $sized = true;
+                $this->assertTrue( $sized, basename( $file ) . ': class="' . $list . '" has no ts-* class with a font size' );
+                $checked++;
+            }
+        }
+        $this->assertGreaterThan( 0, $checked );
+    }
 }
